@@ -58,6 +58,10 @@ type MatchInfoType = {
   matchTime: number;
   autoWin: 'red' | 'blue' | 'none';
   period: number;
+  redAllianceNumber: number | null;
+  blueAllianceNumber: number | null;
+  redFinalsWins: number;
+  blueFinalsWins: number;
   red: alliancePerformance;
   blue: alliancePerformance;
 };
@@ -225,6 +229,7 @@ const sounds = {
   teleStart: new Audio('../../../../../images/resume.wav'),
   matchEnd: new Audio('../../../../../images/end.wav'),
   warning: new Audio('../../../../../images/warning.wav'),
+  foghorn: new Audio('../../../../../images/foghorn.wav'),
 };
 
 const playSound = (sound: HTMLAudioElement) => {
@@ -256,9 +261,9 @@ const playSound = (sound: HTMLAudioElement) => {
   const [info, setInfo] = useState<matchDisplay>();
 
   const [displayOpen, setDisplayOpen] = useState(false);
-  const [isPaused, setIsPaused] = useState<boolean>(false);
-
   const [approveStatus, setApproveStatus] = useState<string>('');
+  const [finalsAllianceWins, setFinalsAllianceWins] = useState<Record<number, number>>({});
+  const approvedFinalsWinsRef = useRef(new Map<number, number>());
 
   const playoffsRunnerRef = useRef(new PlayoffsRunner());
 
@@ -381,7 +386,7 @@ useEffect(() => {
 
     shift(matchInfo.period)
 
-    if(matchInfo.matchTime <= 130)
+    if(matchInfo.matchTime > 0 && matchInfo.matchTime <= 130)
       playSound(sounds.periodChange);
     lastPeriod.current = matchInfo.period;
   }
@@ -787,7 +792,18 @@ useEffect(() => {
 
   const newMatch = async (matchNum: number, type: 'qualifications' | 'playoffs' | 'finals', redAlliance: number[], blueAlliance: number[]) => {
 
-    await window.myAPI.createMatch(matchNum, type, redAlliance, blueAlliance);
+    const matchup = type === 'playoffs' ? playoffsRunnerRef.current.getMatchup(matchNum) : null;
+    const allianceNumberForTeams = (teams: number[]) => {
+      const index = alliances.findIndex(alliance => alliance.teams.every((team, i) => team === teams[i]));
+      return index >= 0 ? index + 1 : null;
+    };
+    const redAllianceNumber = type === 'playoffs' ? matchup?.red ?? null : type === 'finals' ? allianceNumberForTeams(redAlliance) : null;
+    const blueAllianceNumber = type === 'playoffs' ? matchup?.blue ?? null : type === 'finals' ? allianceNumberForTeams(blueAlliance) : null;
+    await window.myAPI.createMatch(
+      matchNum, type, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber,
+      finalsAllianceWins[redAllianceNumber ?? -1] ?? 0,
+      finalsAllianceWins[blueAllianceNumber ?? -1] ?? 0
+    );
     setApproveStatus('');
     sendDataToHardware('red', 'CMD:LED:GREEN');
     sendDataToHardware('blue', 'CMD:LED:GREEN');
@@ -809,10 +825,10 @@ useEffect(() => {
     sendDataToHardware('blue', "CMD:MOTOR:ON");
   };
 
-  const togglePauseMatch = () => {
-    const nextState = !isPaused;
-    setIsPaused(nextState);
-    window.myAPI.pauseMatch(nextState);
+  const abandonMatch = () => {
+    playSound(sounds.foghorn)
+    window.myAPI.abandonMatch();
+    setApproveStatus('Match abandoned. Timer set to 0 and alliance scores cleared.');
   };
 
  const handleMetricAdjustment = (
@@ -850,6 +866,19 @@ useEffect(() => {
       const nextNum = selectedMatch + 1;
       setSelectedMatch(nextNum);
       updateQualAlliance(nextNum);
+    } else if (matchType === 'finals') {
+      const winningAllianceNumber = matchInfo.red.points === matchInfo.blue.points
+        ? null
+        : matchInfo.red.points > matchInfo.blue.points
+          ? matchInfo.redAllianceNumber
+          : matchInfo.blueAllianceNumber;
+      if (winningAllianceNumber != null) {
+        approvedFinalsWinsRef.current.set(matchInfo.matchNum, winningAllianceNumber);
+        setFinalsAllianceWins(previous => ({
+          ...previous,
+          [winningAllianceNumber]: (previous[winningAllianceNumber] ?? 0) + 1
+        }));
+      }
     }
 
   };
@@ -857,6 +886,16 @@ useEffect(() => {
   const undoApproval = async () => {
     if (!matchInfo) return;
     const success = await window.myAPI.undoMatchApproval(matchInfo.matchNum, matchInfo.matchType);
+    if (success && matchInfo.matchType === 'finals') {
+      const winningAllianceNumber = approvedFinalsWinsRef.current.get(matchInfo.matchNum);
+      if (winningAllianceNumber != null) {
+        approvedFinalsWinsRef.current.delete(matchInfo.matchNum);
+        setFinalsAllianceWins(previous => ({
+          ...previous,
+          [winningAllianceNumber]: Math.max(0, (previous[winningAllianceNumber] ?? 0) - 1)
+        }));
+      }
+    }
     setApproveStatus(success ? `Match ${matchInfo.matchNum} approval undone — rescoring is safe.` : 'Nothing to undo for this match.');
   };
 
@@ -1055,9 +1094,7 @@ useEffect(() => {
 
       <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
         <button className='match-start' onClick={() => startMatch()}>Play Match</button>
-        <button className='match-start' onClick={togglePauseMatch}>
-          {isPaused ? "Resume Match" : "Pause Match"}
-        </button>
+        <button className='match-start' onClick={abandonMatch}>Abandon Match</button>
         <button className='match-start' onClick={approveAndAdvance} disabled={!matchInfo}>
           Approve Match & Advance
         </button>
