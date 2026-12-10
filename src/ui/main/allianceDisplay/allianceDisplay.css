@@ -43,7 +43,15 @@
 }
 
 .alliance-slot strong { color: #ffde00; }
-.alliance-slot span { font-weight: 900; }
+.alliance-slot span {
+  min-width: 0;
+  max-width: 68%;
+  overflow: hidden;
+  font-weight: 900;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 @media (max-width: 1000px) {
   .alliance-display-grid { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
