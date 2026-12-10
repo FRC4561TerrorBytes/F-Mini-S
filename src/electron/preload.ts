@@ -87,6 +87,8 @@ export type PlayoffBracketState = Record<string, {
   win: 'red' | 'blue' | 'none';
 }>;
 
+export type AllianceSelectionState = { teams: number[] }[];
+
 type TeamRank = {
     rank: number,
     teamNumber: number,
@@ -131,6 +133,9 @@ export interface IElectronAPI {
     updatePlayoffBracket: (state: PlayoffBracketState) => void;
     getPlayoffBracket: () => Promise<PlayoffBracketState | null>;
     onPlayoffBracketUpdate: (callback: (state: PlayoffBracketState) => void) => () => void;
+    updateAllianceSelection: (state: AllianceSelectionState) => void;
+    getAllianceSelection: () => Promise<AllianceSelectionState>;
+    onAllianceSelectionUpdate: (callback: (state: AllianceSelectionState) => void) => () => void;
     getActiveScreens: () => Promise<{ id: number; name: string }[]>;
 
     sendFuel: (alliance : string) => void;
@@ -224,6 +229,18 @@ const api: IElectronAPI = {
         const listener = (_event: IpcRendererEvent, state: PlayoffBracketState) => callback(state);
         ipcRenderer.on('playoff-bracket-updated', listener);
         return () => { ipcRenderer.removeListener('playoff-bracket-updated', listener); };
+    },
+
+    updateAllianceSelection: (state) => {
+        ipcRenderer.send('update-alliance-selection', state);
+    },
+
+    getAllianceSelection: () => ipcRenderer.invoke('get-alliance-selection'),
+
+    onAllianceSelectionUpdate: (callback) => {
+        const listener = (_event: IpcRendererEvent, state: AllianceSelectionState) => callback(state);
+        ipcRenderer.on('alliance-selection-updated', listener);
+        return () => { ipcRenderer.removeListener('alliance-selection-updated', listener); };
     },
 
     getActiveScreens: () => ipcRenderer.invoke("getActiveScreens"),

@@ -2,6 +2,7 @@ import './App.css'
 import { useState, useRef, useEffect } from "react";
 import Webcam from "react-webcam";
 import PlayoffBracket from '../main/playoffBracket/playoffBracket';
+import AllianceDisplay from '../main/allianceDisplay/allianceDisplay';
 import { storageBox } from '../globalStorage';
 
 type matchDisplay = {
@@ -851,6 +852,10 @@ const playSound = (sound: HTMLAudioElement) => {
 
     else if (dis === 3) {
         return <PlayoffBracket />;
+    }
+
+    else if (dis === 4) {
+        return <AllianceDisplay />;
     }
 
     return null;

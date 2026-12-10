@@ -531,6 +531,10 @@ useEffect(() => {
   }, []);
 
   useEffect(() => {
+    window.myAPI.updateAllianceSelection(alliances);
+  }, [alliances]);
+
+  useEffect(() => {
     if (matchType !== 'qualifications') return;
 
     const scheduleEntry = teamNames[selectedMatch - 1];
@@ -1104,6 +1108,7 @@ useEffect(() => {
         <button onClick={() => window.myAPI.changeDisplayScreen(1)}>Show Results Screen (1)</button>
         <button onClick={() => window.myAPI.changeDisplayScreen(2)}>Show Standings Screen (2)</button>
         <button onClick={() => window.myAPI.changeDisplayScreen(3)}>Show Playoff Bracket Screen (3)</button>
+        <button onClick={() => window.myAPI.changeDisplayScreen(4)}>Show Alliances Screen (4)</button>
       </div>
 
       {(matchType === 'finals' || matchType === 'qualifications') && (
@@ -1217,7 +1222,7 @@ useEffect(() => {
                 <div style={{ display: 'flex', gap: '8px' }}>
                   {alliance.teams.map((teamVal, teamDex) => (
                     <div key={teamDex} style={{ flex: 1 }}>
-                      <label style={{ fontSize: '11px' }}>{teamDex === 0 ? 'Captain' : `Pick ${teamDex + 1}`}</label>
+                      <label style={{ fontSize: '11px' }}>{teamDex === 0 ? 'Captain' : `Pick ${teamDex}`}</label>
                       <input
                         className="cam-select"
                         type="text"

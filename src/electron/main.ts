@@ -12,6 +12,7 @@ let mainWindow: BrowserWindow | null = null;
 let ranksWindow: BrowserWindow | null = null;
 const activeScreens = new Map<number, screen>();
 let playoffBracketState: Record<string, { red: number; blue: number; win: 'red' | 'blue' | 'none' }> | null = null;
+let allianceSelectionState: { teams: number[] }[] = Array.from({ length: 8 }, () => ({ teams: [-1, -1, -1] }));
 
 function openLink(url: string) {
   shell.openExternal(url).catch(err => console.error("Failed to open link:", err));
@@ -409,6 +410,15 @@ app.on("ready", () => {
     });
 
     ipcMain.handle('get-playoff-bracket', () => playoffBracketState);
+
+    ipcMain.on('update-alliance-selection', (_event, state) => {
+        allianceSelectionState = state;
+        BrowserWindow.getAllWindows().forEach(win => {
+            win.webContents.send('alliance-selection-updated', state);
+        });
+    });
+
+    ipcMain.handle('get-alliance-selection', () => allianceSelectionState);
 
     ipcMain.on("startMatch", () => match.start());
     ipcMain.on("createMatch", (_, matchNum, matchType, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber, redFinalsWins, blueFinalsWins) => match.newMatch(matchNum, matchType, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber, redFinalsWins, blueFinalsWins));
