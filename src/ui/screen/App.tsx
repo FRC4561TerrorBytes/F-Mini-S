@@ -207,9 +207,18 @@ const playSound = (sound: HTMLAudioElement) => {
 
              setMatchInfo(data);
 
-             if (disRef.current !== 1) {
-                 setFrozenMatchInfo(data);
-             }
+             setFrozenMatchInfo(previous => {
+                 const matchChanged = !previous
+                     || data.matchNum !== previous.matchNum
+                     || data.matchType !== previous.matchType
+                     || data.redAllianceNumber !== previous.redAllianceNumber
+                     || data.blueAllianceNumber !== previous.blueAllianceNumber
+                     || data.red.alliance.some((team, index) => team !== previous.red.alliance[index])
+                     || data.blue.alliance.some((team, index) => team !== previous.blue.alliance[index])
+                     || data.matchTime > previous.matchTime;
+
+                 return disRef.current !== 1 || matchChanged ? data : previous;
+             });
 
             const matchNum = data.matchNum;
 
@@ -570,6 +579,27 @@ const playSound = (sound: HTMLAudioElement) => {
         const blueRP = frozenMatchInfo?.blue?.rp ?? 0;
         const currentMatchNumber = frozenMatchInfo?.matchNum;
         const currentMatchType = frozenMatchInfo?.matchType;
+        const getFinalsWinTotal = (teams: number[], allianceColor: 'red' | 'blue') => {
+            const sortedTeams = [...teams].sort((a, b) => a - b);
+            const previousWins = historicalResultsLoaded
+                ? historicalResults.reduce((wins, result) => {
+                    if (result.matchType !== 'finals' || result.matchNumber === currentMatchNumber) return wins;
+
+                    const alliance = result.alliance.find(candidate => {
+                        const resultTeams = [...candidate.teams].sort((a, b) => a - b);
+                        return resultTeams.length === sortedTeams.length && resultTeams.every((team, index) => team === sortedTeams[index]);
+                    });
+                    if (!alliance) return wins;
+
+                    const opponent = result.alliance.find(candidate => candidate.color !== alliance.color);
+                    return wins + (opponent && alliance.points > opponent.points ? 1 : 0);
+                }, 0)
+                : (allianceColor === 'red' ? frozenMatchInfo?.redFinalsWins : frozenMatchInfo?.blueFinalsWins) ?? 0;
+
+            return previousWins + (winner === allianceColor ? 1 : 0);
+        };
+        const redFinalsWins = getFinalsWinTotal(frozenMatchInfo?.red?.alliance ?? [], 'red');
+        const blueFinalsWins = getFinalsWinTotal(frozenMatchInfo?.blue?.alliance ?? [], 'blue');
         const previousTournamentHigh = historicalResults.reduce((highest, result) => {
             if (result.matchNumber === currentMatchNumber && result.matchType === currentMatchType) return highest;
             return Math.max(highest, result.alliance[0].points, result.alliance[1].points);
@@ -613,7 +643,7 @@ const playSound = (sound: HTMLAudioElement) => {
                         </div>
                         {frozenMatchInfo?.matchType === 'finals' ? (
                             <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
-                                <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>{(frozenMatchInfo.redFinalsWins ?? 0) + (winner === 'red' ? 1 : 0)} VICTORIES</span>
+                                <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>{redFinalsWins} {redFinalsWins === 1 ? 'WIN' : 'WINS'}{redFinalsWins >= 2 ? ' - WINNER' : ''}</span>
                             </div>
                         ) : frozenMatchInfo?.matchType !== 'playoffs' && (
                             <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
@@ -674,7 +704,7 @@ const playSound = (sound: HTMLAudioElement) => {
                         </div>
                         {frozenMatchInfo?.matchType === 'finals' ? (
                             <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
-                                <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>{(frozenMatchInfo.blueFinalsWins ?? 0) + (winner === 'blue' ? 1 : 0)} VICTORIES</span>
+                                <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>{blueFinalsWins} {blueFinalsWins === 1 ? 'WIN' : 'WINS'}{blueFinalsWins >= 2 ? ' - WINNER' : ''}</span>
                             </div>
                         ) : frozenMatchInfo?.matchType !== 'playoffs' && (
                             <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
