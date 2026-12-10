@@ -15,6 +15,103 @@ type ElimMatch = {
   win: 'red' | 'blue' | 'none'
 }
 
+type PlayoffScheduleRow = {
+  match: string;
+  round: string;
+  type: string;
+  blue: string;
+  red: string;
+  winnerNext: string;
+  loserNext: string;
+};
+
+const PLAYOFF_MATCH_SCHEDULE: PlayoffScheduleRow[] = [
+  { match: '1', round: '1', type: 'Upper', blue: '8', red: '1', winnerNext: 'M7 (R)', loserNext: 'M5 (R)'},
+  { match: '2', round: '1', type: 'Upper', blue: '5', red: '4', winnerNext: 'M7 (B)', loserNext: 'M5 (B)'},
+  { match: '3', round: '1', type: 'Upper', blue: '7', red: '2', winnerNext: 'M8 (R)', loserNext: 'M6 (R)'},
+  { match: '4', round: '1', type: 'Upper', blue: '6', red: '3', winnerNext: 'M8 (B)', loserNext: 'M6 (B)'},
+  { match: '5', round: '2', type: 'Lower', blue: 'L2', red: 'L1', winnerNext: 'M10 (B)', loserNext: 'Eliminated' },
+  { match: '6', round: '2', type: 'Lower', blue: 'L4', red: 'L3', winnerNext: 'M9 (B)', loserNext: 'Eliminated'},
+  { match: '7', round: '2', type: 'Upper', blue: 'W2', red: 'W1', winnerNext: 'M11 (R)', loserNext: 'M9 (R)'},
+  { match: '8', round: '2', type: 'Upper', blue: 'W4', red: 'W3', winnerNext: 'M11 (B)', loserNext: 'M10 (R)'},
+  { match: '9', round: '3', type: 'Lower', blue: 'W6', red: 'L7', winnerNext: 'M12 (B)', loserNext: 'Eliminated'},
+  { match: '10', round: '3', type: 'Lower', blue: 'W5', red: 'L8', winnerNext: 'M12 (R)', loserNext: 'Eliminated'},
+  { match: '11', round: '4', type: 'Upper', blue: 'W8', red: 'W7', winnerNext: 'M14 (R)', loserNext: 'M13 (R)'},
+  { match: '12', round: '4', type: 'Lower', blue: 'W9', red: 'W10', winnerNext: 'M13 (B)', loserNext: 'Eliminated'},
+  { match: '13', round: '5', type: 'Lower', blue: 'W12', red: 'L11', winnerNext: 'M14 (B)', loserNext: 'Eliminated'},
+  { match: '14', round: 'Finals', type: 'Finals', blue: 'W13', red: 'W11', winnerNext: 'M15', loserNext: 'M15'},
+  { match: '15', round: 'Finals', type: 'Finals', blue: 'W13', red: 'W11', winnerNext: 'M16*', loserNext: 'M16*'},
+  { match: '16*', round: 'Finals', type: 'Finals', blue: 'W13', red: 'W11', winnerNext: 'Champion', loserNext: '—'},
+];
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[character] ?? character));
+
+const bracketCard = (red: string, blue: string, note: string) => `
+  <div class="match-card">
+    <div class="team red"><span class="side">R</span><strong>${escapeHtml(red)}</strong></div>
+    <div class="match-label">${escapeHtml(note)}</div>
+    <div class="team blue"><span class="side">B</span><strong>${escapeHtml(blue)}</strong></div>
+  </div>`;
+
+const buildPlayoffBracketHtml = () => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playoff Match Bracket</title>
+<style>
+  :root { font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px; }
+  h1 { margin: 0 0 24px; text-align: center; font-size: 22px; font-style: italic; }
+  .bracket { display: grid; grid-template-columns: repeat(6, minmax(150px, 1fr)); gap: 18px; min-width: 1050px; }
+  .round { position: relative; min-height: 700px; padding: 12px 10px; background: linear-gradient(#d3d3d3 0 100%) 50% 0 / 60px 100% no-repeat; }
+  .round h2 { position: relative; margin: 0 0 18px; text-align: center; font-size: 14px; text-transform: uppercase; }
+  .section { position: relative; }
+  .section h3 { margin: 0; font-size: 14px; text-transform: uppercase; writing-mode: vertical-rl; transform: rotate(180deg); position: absolute; left: -6px; top: 0; }
+  .cards { display: flex; flex-direction: column; gap: 18px; padding-left: 25px; }
+  .lower { margin-top: 54px; }
+  .lower .cards { gap: 34px; }
+  .match-card { position: relative; width: 150px; background: #fff; border: 2px solid #111; box-shadow: 0 1px 0 #111; }
+  .team { display: flex; align-items: center; min-height: 25px; padding: 3px 5px; color: #111; }
+  .team.red { background: #ef655d; }
+  .team.blue { background: #55a9dc; }
+  .side { width: 16px; margin-right: 5px; font-weight: 900; }
+  .match-label { padding: 2px 5px; font-size: 9px; font-style: italic; background: #fff; }
+  .team strong { font-size: 12px; }
+  .final .match-card { margin: 170px auto 0; width: 190px; border-radius: 8px; overflow: hidden; }
+  .final .match-label { text-align: center; font-size: 12px; font-weight: 700; }
+  @media print { body { padding: 10px; } .bracket { min-width: 0; } }
+</style></head><body>
+<h1>Playoff Match Bracket (Red alliance tops each pairing)</h1>
+<div class="bracket">
+  <section class="round"><h2>Round 1</h2><div class="section"><h3>Upper Bracket</h3><div class="cards">
+    ${bracketCard('Alliance 1', 'Alliance 8', 'Match 1 (M1)')}
+    ${bracketCard('Alliance 4', 'Alliance 5', 'Match 2 (M2)')}
+    ${bracketCard('Alliance 2', 'Alliance 7', 'Match 3 (M3)')}
+    ${bracketCard('Alliance 3', 'Alliance 6', 'Match 4 (M4)')}
+  </div></div></section>
+  <section class="round"><h2>Round 2</h2><div class="section"><h3>Upper Bracket</h3><div class="cards">
+    ${bracketCard('Winner of M1', 'Winner of M2', 'Match 7 (M7)')}
+    ${bracketCard('Winner of M3', 'Winner of M4', 'Match 8 (M8)')}
+  </div></div><div class="section lower"><h3>Lower Bracket</h3><div class="cards">
+    ${bracketCard('Loser of M1', 'Loser of M2', 'Match 5 (M5)')}
+    ${bracketCard('Loser of M3', 'Loser of M4', 'Match 6 (M6)')}
+  </div></div></section>
+  <section class="round"><h2>Round 3</h2><div class="section lower"><h3>Lower Bracket</h3><div class="cards">
+    ${bracketCard('Loser of M8', 'Winner of M5', 'Match 10 (M10)')}
+    ${bracketCard('Loser of M7', 'Winner of M6', 'Match 9 (M9)')}
+  </div></div></section>
+  <section class="round"><h2>Round 4</h2><div class="section"><h3>Upper Bracket</h3><div class="cards">
+    ${bracketCard('Winner of M7', 'Winner of M8', 'Match 11 (M11)')}
+  </div></div><div class="section lower"><h3>Lower Bracket</h3><div class="cards">
+    ${bracketCard('Loser of M10', 'Winner of M9', 'Match 12 (M12)')}
+  </div></div></section>
+  <section class="round"><h2>Round 5</h2><div class="section lower"><h3>Lower Bracket</h3><div class="cards">
+    ${bracketCard('Loser of M11', 'Winner of M12', 'Match 13 (M13)')}
+  </div></div></section>
+  <section class="round final"><h2>Finals</h2>${bracketCard('Winner of M11', 'Winner of M13', 'Best 2 out of 3')}</section>
+</div></body></html>`;
+
 type OpenedScreen = {
   id: number;
   name: string;
@@ -179,33 +276,33 @@ class PlayoffsRunner {
       else { this.brac.match8.blue = this.brac.match4.blue; this.brac.match6.blue = this.brac.match4.red; }
     } else if(this.curMatch === 5){
       this.brac.match5.win = winner;
-      this.brac.match9.red = winner === 'red' ? this.brac.match5.red : this.brac.match5.blue;
+      this.brac.match10.blue = winner === 'red' ? this.brac.match5.red : this.brac.match5.blue;
     } else if(this.curMatch === 6){
       this.brac.match6.win = winner;
-      this.brac.match10.red = winner === 'red' ? this.brac.match6.red : this.brac.match6.blue;
+      this.brac.match9.blue = winner === 'red' ? this.brac.match6.red : this.brac.match6.blue;
     } else if(this.curMatch === 7){
       this.brac.match7.win = winner;
-      if(winner === 'red'){ this.brac.match11.red = this.brac.match7.red; this.brac.match9.blue = this.brac.match7.blue; }
-      else { this.brac.match11.red = this.brac.match7.blue; this.brac.match9.blue = this.brac.match7.red; }
+      if(winner === 'red'){ this.brac.match11.red = this.brac.match7.red; this.brac.match9.red = this.brac.match7.blue; }
+      else { this.brac.match11.red = this.brac.match7.blue; this.brac.match9.red = this.brac.match7.red; }
     } else if(this.curMatch === 8){
       this.brac.match8.win = winner;
-      if(winner === 'red'){ this.brac.match11.blue = this.brac.match8.red; this.brac.match10.blue = this.brac.match8.blue; }
-      else { this.brac.match11.blue = this.brac.match8.blue; this.brac.match10.blue = this.brac.match8.red; }
+      if(winner === 'red'){ this.brac.match11.blue = this.brac.match8.red; this.brac.match10.red = this.brac.match8.blue; }
+      else { this.brac.match11.blue = this.brac.match8.blue; this.brac.match10.red = this.brac.match8.red; }
     } else if(this.curMatch === 9){
       this.brac.match9.win = winner;
-      this.brac.match12.red = winner === 'red' ? this.brac.match9.red : this.brac.match9.blue;
+      this.brac.match12.blue = winner === 'red' ? this.brac.match9.red : this.brac.match9.blue;
     } else if(this.curMatch === 10){
       this.brac.match10.win = winner;
-      this.brac.match12.blue = winner === 'red' ? this.brac.match10.red : this.brac.match10.blue;
+      this.brac.match12.red = winner === 'red' ? this.brac.match10.red : this.brac.match10.blue;
     } else if(this.curMatch === 11){
       this.brac.match11.win = winner;
-      if(winner === 'red'){ this.brac.finalTeams.red = this.brac.match11.red; this.brac.match13.blue = this.brac.match11.blue; }
-      else { this.brac.finalTeams.red = this.brac.match11.blue; this.brac.match13.blue = this.brac.match11.red; }
+      this.brac.match13.red = winner === 'red' ? this.brac.match11.blue : this.brac.match11.red;
     } else if(this.curMatch === 12){
       this.brac.match12.win = winner;
-      this.brac.match13.red = winner === 'red' ? this.brac.match12.red : this.brac.match12.blue;
+      this.brac.match13.blue = winner === 'red' ? this.brac.match12.red : this.brac.match12.blue;
     } else if(this.curMatch === 13){
       this.brac.match13.win = winner;
+      this.brac.finalTeams.red = this.brac.match11.win === 'red' ? this.brac.match11.red : this.brac.match11.blue;
       this.brac.finalTeams.blue = winner === 'red' ? this.brac.match13.red : this.brac.match13.blue;
     }
 
@@ -1187,6 +1284,32 @@ useEffect(() => {
                 </div>
               </div>
             ))}
+          </div>
+          <h2 style={{ marginTop: '25px' }}>Playoff Match Schedule</h2>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse', color: 'var(--text-main)' }}>
+              <thead>
+                <tr>
+                  {['Round', 'Match', 'Type', 'Blue', 'Red', 'Winner', 'Loser'].map(header => (
+                    <th key={header} style={{ padding: '9px 8px', borderBottom: '2px solid #555', textAlign: 'center', whiteSpace: 'nowrap' }}>{header}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {PLAYOFF_MATCH_SCHEDULE.map(row => (
+                  <tr key={row.match}>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.round}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444', fontWeight: 800 }}>{row.match}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.type}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444', color: '#0a84ff', fontWeight: 800 }}>{row.blue}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444', color: '#ff453a', fontWeight: 800 }}>{row.red}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.winnerNext}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.loserNext}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.gap}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

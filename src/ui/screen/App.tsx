@@ -142,6 +142,10 @@ const playSound = (sound: HTMLAudioElement) => {
     useEffect(() => {
 
         const unsubscribe = window.myAPI.onDisplayScreenChanged((screenIndex: number) => {
+            // Set this in the same update as the screen change. Doing it in an
+            // effect leaves one render where screen 1 shows the results before
+            // the winner video state has been reset.
+            setVideoPlaying(screenIndex === 1);
             setDis(screenIndex); 
         });
 
@@ -150,7 +154,6 @@ const playSound = (sound: HTMLAudioElement) => {
 
     useEffect(() => {
         if (dis === 1) {
-            setVideoPlaying(true);
             if(!(storageBox.get('result-sound') ?? false)){
                 playSound(sounds.MatchResult);
                 storageBox.set('result-sound', true);
@@ -617,13 +620,8 @@ const playSound = (sound: HTMLAudioElement) => {
                 </div>
 
                 <div style={{ display: 'flex', width: '100vw', flex: '1', alignItems: 'stretch', justifyContent: 'center', padding: '20px 40px', gap: '20px', boxSizing: 'border-box' }}>
-                    <div style={{ flex: '1', background: '#c22', border: winner === 'red' ? '8px solid #ffde00' : '4px solid #722', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxShadow: winner === 'red' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'red' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
+                    <div style={{ flex: '1', position: 'relative', background: '#c22', border: winner === 'red' ? '8px solid #ffde00' : '4px solid #722', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxShadow: winner === 'red' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'red' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
                         <div>
-                            {redIsUniqueTournamentHigh && (
-                                <div style={{ textAlign: 'center', background: '#ffde00', border: '4px solid #000', borderRadius: '12px', padding: '10px', marginBottom: '12px', color: '#000', fontSize: '24px', fontWeight: '900', textTransform: 'uppercase' }}>
-                                    Tournament High Score
-                                </div>
-                            )}
                             {(frozenMatchInfo?.matchType === 'playoffs' || frozenMatchInfo?.matchType === 'finals') && frozenMatchInfo.redAllianceNumber != null && (
                                 <div style={{ textAlign: 'center', fontSize: '28px', fontWeight: '900', color: '#fff', textShadow: '3px 3px 0px #000', marginBottom: '12px' }}>Alliance {frozenMatchInfo.redAllianceNumber}</div>
                             )}
@@ -637,8 +635,13 @@ const playSound = (sound: HTMLAudioElement) => {
                                     </div>
                                 ))}
                             </div>
+                            {redIsUniqueTournamentHigh && (
+                                <div style={{ textAlign: 'center', background: '#ffde00', border: '4px solid #000', borderRadius: '12px', padding: '10px', marginTop: '12px', color: '#000', fontSize: '24px', fontWeight: '900', textTransform: 'uppercase' }}>
+                                    New High Score
+                                </div>
+                            )}
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', margin: 'auto 0' }}>
+                        <div style={{ position: 'absolute', top: '50%', left: '50%', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', transform: 'translate(-50%, -50%)' }}>
                             <div style={{ fontSize: '14vw', fontWeight: '950', color: '#fff', lineHeight: '1', textShadow: '8px 8px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000' }}>{redTotal}</div>
                         </div>
                         {frozenMatchInfo?.matchType === 'finals' ? (
@@ -678,13 +681,8 @@ const playSound = (sound: HTMLAudioElement) => {
                         </div>
                     </div>
 
-                    <div style={{ flex: '1', background: '#22c', border: winner === 'blue' ? '8px solid #ffde00' : '4px solid #227', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxShadow: winner === 'blue' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'blue' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
+                    <div style={{ flex: '1', position: 'relative', background: '#22c', border: winner === 'blue' ? '8px solid #ffde00' : '4px solid #227', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxShadow: winner === 'blue' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'blue' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
                         <div>
-                            {blueIsUniqueTournamentHigh && (
-                                <div style={{ textAlign: 'center', background: '#ffde00', border: '4px solid #000', borderRadius: '12px', padding: '10px', marginBottom: '12px', color: '#000', fontSize: '24px', fontWeight: '900', textTransform: 'uppercase' }}>
-                                    Tournament High Score
-                                </div>
-                            )}
                             {(frozenMatchInfo?.matchType === 'playoffs' || frozenMatchInfo?.matchType === 'finals') && frozenMatchInfo.blueAllianceNumber != null && (
                                 <div style={{ textAlign: 'center', fontSize: '28px', fontWeight: '900', color: '#fff', textShadow: '3px 3px 0px #000', marginBottom: '12px' }}>Alliance {frozenMatchInfo.blueAllianceNumber}</div>
                             )}
@@ -698,8 +696,13 @@ const playSound = (sound: HTMLAudioElement) => {
                                     </div>
                                 ))}
                             </div>
+                            {blueIsUniqueTournamentHigh && (
+                                <div style={{ textAlign: 'center', background: '#ffde00', border: '4px solid #000', borderRadius: '12px', padding: '10px', marginTop: '12px', color: '#000', fontSize: '24px', fontWeight: '900', textTransform: 'uppercase' }}>
+                                    New High Score
+                                </div>
+                            )}
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', margin: 'auto 0' }}>
+                        <div style={{ position: 'absolute', top: '50%', left: '50%', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', transform: 'translate(-50%, -50%)' }}>
                             <div style={{ fontSize: '14vw', fontWeight: '950', color: '#fff', lineHeight: '1', textShadow: '8px 8px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000' }}>{blueTotal}</div>
                         </div>
                         {frozenMatchInfo?.matchType === 'finals' ? (
