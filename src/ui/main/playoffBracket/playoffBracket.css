@@ -1,0 +1,137 @@
+.playoff-page {
+  width: 100vw;
+  height: 100vh;
+  min-width: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  color: #fff;
+}
+
+.playoff-bracket-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(150px, 1fr));
+  gap: 18px;
+  width: 100%;
+  min-width: 1000px;
+  height: 100vh;
+  min-height: 700px;
+  padding: 12px 18px;
+  background: #fff;
+  color: #111;
+  overflow: hidden;
+}
+
+.playoff-bracket-board::before,
+.playoff-bracket-board::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 62px;
+  background: #d2d2d2;
+  z-index: 0;
+}
+
+.playoff-bracket-board::before { left: 9%; }
+.playoff-bracket-board::after { right: 9%; }
+
+.bracket-label {
+  position: absolute;
+  left: 8px;
+  z-index: 4;
+  color: #666;
+  font-size: 16px;
+  font-weight: 900;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.upper-label { top: 125px; }
+.lower-label { top: 560px; }
+
+.bracket-divider {
+  position: absolute;
+  top: 55%;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  border-top: 1.5px solid #bbb;
+  pointer-events: none;
+}
+
+.bracket-column {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  padding: 0 8px;
+  background: linear-gradient(#d2d2d2 0 100%) 50% 0 / 60px 100% no-repeat;
+}
+
+.bracket-column h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  text-transform: uppercase;
+}
+
+.playoff-match-card,
+.final-card {
+  position: absolute;
+  left: 50%;
+  width: calc(100% - 16px);
+  max-width: 150px;
+  transform: translateX(-50%);
+  border: 2px solid #111;
+  background: #fff;
+  box-shadow: 0 1px 0 #111;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.playoff-alliance {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 27px;
+  padding: 4px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.playoff-alliance span {
+  width: 17px;
+  margin-right: 5px;
+  font-size: 14px;
+}
+
+.playoff-alliance.red { background: #ef655d; }
+.playoff-alliance.blue { background: #55a9dc; }
+
+.playoff-match-label {
+  padding: 3px 6px;
+  background: #fff;
+  font-size: 10px;
+  font-style: italic;
+}
+
+.final-card {
+  top: 43%;
+  width: calc(100% - 16px);
+  max-width: 190px;
+  border-radius: 8px;
+}
+
+.final-card > strong {
+  display: block;
+  padding: 8px;
+  text-align: center;
+  font-size: 12px;
+}
+
+@media (max-width: 1200px) {
+  .playoff-page { overflow-x: auto; }
+}

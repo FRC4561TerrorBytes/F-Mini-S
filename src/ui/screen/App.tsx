@@ -1,7 +1,7 @@
 import './App.css'
 import { useState, useRef, useEffect } from "react";
 import Webcam from "react-webcam";
-import type MatchResults from '../main/matchResults/matchResults';
+import PlayoffBracket from '../main/playoffBracket/playoffBracket';
 import { storageBox } from '../globalStorage';
 
 type matchDisplay = {
@@ -848,6 +848,10 @@ const playSound = (sound: HTMLAudioElement) => {
         </div>
     );
 }
+
+    else if (dis === 3) {
+        return <PlayoffBracket />;
+    }
 
     return null;
 }

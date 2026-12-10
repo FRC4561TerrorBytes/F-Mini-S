@@ -44,74 +44,6 @@ const PLAYOFF_MATCH_SCHEDULE: PlayoffScheduleRow[] = [
   { match: '16*', round: 'Finals', type: 'Finals', blue: 'W13', red: 'W11', winnerNext: 'Champion', loserNext: '—'},
 ];
 
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-}[character] ?? character));
-
-const bracketCard = (red: string, blue: string, note: string) => `
-  <div class="match-card">
-    <div class="team red"><span class="side">R</span><strong>${escapeHtml(red)}</strong></div>
-    <div class="match-label">${escapeHtml(note)}</div>
-    <div class="team blue"><span class="side">B</span><strong>${escapeHtml(blue)}</strong></div>
-  </div>`;
-
-const buildPlayoffBracketHtml = () => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Playoff Match Bracket</title>
-<style>
-  :root { font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; }
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 28px; }
-  h1 { margin: 0 0 24px; text-align: center; font-size: 22px; font-style: italic; }
-  .bracket { display: grid; grid-template-columns: repeat(6, minmax(150px, 1fr)); gap: 18px; min-width: 1050px; }
-  .round { position: relative; min-height: 700px; padding: 12px 10px; background: linear-gradient(#d3d3d3 0 100%) 50% 0 / 60px 100% no-repeat; }
-  .round h2 { position: relative; margin: 0 0 18px; text-align: center; font-size: 14px; text-transform: uppercase; }
-  .section { position: relative; }
-  .section h3 { margin: 0; font-size: 14px; text-transform: uppercase; writing-mode: vertical-rl; transform: rotate(180deg); position: absolute; left: -6px; top: 0; }
-  .cards { display: flex; flex-direction: column; gap: 18px; padding-left: 25px; }
-  .lower { margin-top: 54px; }
-  .lower .cards { gap: 34px; }
-  .match-card { position: relative; width: 150px; background: #fff; border: 2px solid #111; box-shadow: 0 1px 0 #111; }
-  .team { display: flex; align-items: center; min-height: 25px; padding: 3px 5px; color: #111; }
-  .team.red { background: #ef655d; }
-  .team.blue { background: #55a9dc; }
-  .side { width: 16px; margin-right: 5px; font-weight: 900; }
-  .match-label { padding: 2px 5px; font-size: 9px; font-style: italic; background: #fff; }
-  .team strong { font-size: 12px; }
-  .final .match-card { margin: 170px auto 0; width: 190px; border-radius: 8px; overflow: hidden; }
-  .final .match-label { text-align: center; font-size: 12px; font-weight: 700; }
-  @media print { body { padding: 10px; } .bracket { min-width: 0; } }
-</style></head><body>
-<h1>Playoff Match Bracket (Red alliance tops each pairing)</h1>
-<div class="bracket">
-  <section class="round"><h2>Round 1</h2><div class="section"><h3>Upper Bracket</h3><div class="cards">
-    ${bracketCard('Alliance 1', 'Alliance 8', 'Match 1 (M1)')}
-    ${bracketCard('Alliance 4', 'Alliance 5', 'Match 2 (M2)')}
-    ${bracketCard('Alliance 2', 'Alliance 7', 'Match 3 (M3)')}
-    ${bracketCard('Alliance 3', 'Alliance 6', 'Match 4 (M4)')}
-  </div></div></section>
-  <section class="round"><h2>Round 2</h2><div class="section"><h3>Upper Bracket</h3><div class="cards">
-    ${bracketCard('Winner of M1', 'Winner of M2', 'Match 7 (M7)')}
-    ${bracketCard('Winner of M3', 'Winner of M4', 'Match 8 (M8)')}
-  </div></div><div class="section lower"><h3>Lower Bracket</h3><div class="cards">
-    ${bracketCard('Loser of M1', 'Loser of M2', 'Match 5 (M5)')}
-    ${bracketCard('Loser of M3', 'Loser of M4', 'Match 6 (M6)')}
-  </div></div></section>
-  <section class="round"><h2>Round 3</h2><div class="section lower"><h3>Lower Bracket</h3><div class="cards">
-    ${bracketCard('Loser of M8', 'Winner of M5', 'Match 10 (M10)')}
-    ${bracketCard('Loser of M7', 'Winner of M6', 'Match 9 (M9)')}
-  </div></div></section>
-  <section class="round"><h2>Round 4</h2><div class="section"><h3>Upper Bracket</h3><div class="cards">
-    ${bracketCard('Winner of M7', 'Winner of M8', 'Match 11 (M11)')}
-  </div></div><div class="section lower"><h3>Lower Bracket</h3><div class="cards">
-    ${bracketCard('Loser of M10', 'Winner of M9', 'Match 12 (M12)')}
-  </div></div></section>
-  <section class="round"><h2>Round 5</h2><div class="section lower"><h3>Lower Bracket</h3><div class="cards">
-    ${bracketCard('Loser of M11', 'Winner of M12', 'Match 13 (M13)')}
-  </div></div></section>
-  <section class="round final"><h2>Finals</h2>${bracketCard('Winner of M11', 'Winner of M13', 'Best 2 out of 3')}</section>
-</div></body></html>`;
-
 type OpenedScreen = {
   id: number;
   name: string;
@@ -599,7 +531,20 @@ useEffect(() => {
   }, []);
 
   useEffect(() => {
+    if (matchType !== 'qualifications') return;
+
+    const scheduleEntry = teamNames[selectedMatch - 1];
+    if (!scheduleEntry) return;
+
+    setSelectedTeams([
+      { teams: scheduleEntry.redAllianceNum },
+      { teams: scheduleEntry.blueAllianceNum }
+    ]);
+  }, [matchType, selectedMatch, teamNames]);
+
+  useEffect(() => {
     if (matchType !== 'playoffs') return;
+    window.myAPI.updatePlayoffBracket(playoffsRunnerRef.current.brac);
     const curNum = playoffsRunnerRef.current.getCurMatch();
     setSelectedMatch(curNum);
     fillTeamsFromBracket(curNum);
@@ -956,6 +901,7 @@ useEffect(() => {
     if (matchType === 'playoffs') {
       const winner: 'red' | 'blue' = matchInfo.blue.points > matchInfo.red.points ? 'blue' : 'red';
       playoffsRunnerRef.current.matchPlayed(winner);
+      window.myAPI.updatePlayoffBracket(playoffsRunnerRef.current.brac);
       const nextNum = playoffsRunnerRef.current.getCurMatch();
       setSelectedMatch(nextNum);
       fillTeamsFromBracket(nextNum);
@@ -1157,6 +1103,7 @@ useEffect(() => {
         <button onClick={() => window.myAPI.changeDisplayScreen(0)}>Show Match Screen (0)</button>
         <button onClick={() => window.myAPI.changeDisplayScreen(1)}>Show Results Screen (1)</button>
         <button onClick={() => window.myAPI.changeDisplayScreen(2)}>Show Standings Screen (2)</button>
+        <button onClick={() => window.myAPI.changeDisplayScreen(3)}>Show Playoff Bracket Screen (3)</button>
       </div>
 
       {(matchType === 'finals' || matchType === 'qualifications') && (
@@ -1270,7 +1217,7 @@ useEffect(() => {
                 <div style={{ display: 'flex', gap: '8px' }}>
                   {alliance.teams.map((teamVal, teamDex) => (
                     <div key={teamDex} style={{ flex: 1 }}>
-                      <label style={{ fontSize: '11px' }}>Pick {teamDex + 1}</label>
+                      <label style={{ fontSize: '11px' }}>{teamDex === 0 ? 'Captain' : `Pick ${teamDex + 1}`}</label>
                       <input
                         className="cam-select"
                         type="text"
@@ -1285,7 +1232,9 @@ useEffect(() => {
               </div>
             ))}
           </div>
-          <h2 style={{ marginTop: '25px' }}>Playoff Match Schedule</h2>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginTop: '25px' }}>
+            <h2 style={{ margin: 0 }}>Playoff Match Schedule</h2>
+          </div>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse', color: 'var(--text-main)' }}>
               <thead>
@@ -1305,7 +1254,6 @@ useEffect(() => {
                     <td style={{ padding: '8px', borderBottom: '1px solid #444', color: '#ff453a', fontWeight: 800 }}>{row.red}</td>
                     <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.winnerNext}</td>
                     <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.loserNext}</td>
-                    <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.gap}</td>
                   </tr>
                 ))}
               </tbody>

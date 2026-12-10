@@ -11,6 +11,7 @@ const devTools = true;
 let mainWindow: BrowserWindow | null = null;
 let ranksWindow: BrowserWindow | null = null;
 const activeScreens = new Map<number, screen>();
+let playoffBracketState: Record<string, { red: number; blue: number; win: 'red' | 'blue' | 'none' }> | null = null;
 
 function openLink(url: string) {
   shell.openExternal(url).catch(err => console.error("Failed to open link:", err));
@@ -64,6 +65,7 @@ type matchInfo = {
 class Match {
     private timer: NodeJS.Timeout | null = null;
     private paused = true;
+    private matchStartedAt: Date | null = null;
     public info: matchInfo;
     public reTime: number = 0;
 
@@ -209,6 +211,7 @@ class Match {
             return;
         }
 
+        this.matchStartedAt = new Date();
         this.paused = false;
         this.timer = setInterval(() => {
             if (this.info.matchTime > -4 && !this.paused) {
@@ -261,6 +264,7 @@ class Match {
 
     public newMatch(matchNum: number, matchType: 'qualifications' | 'finals' | 'playoffs', redAlliance : number[], blueAlliance : number[], redAllianceNumber: number | null = null, blueAllianceNumber: number | null = null, redFinalsWins = 0, blueFinalsWins = 0) {
         this.stop();
+        this.matchStartedAt = null;
         this.info = this.createDefaultMatchInfo(matchNum, matchType, redAlliance, blueAlliance);
         this.info.redAllianceNumber = redAllianceNumber;
         this.info.blueAllianceNumber = blueAllianceNumber;
@@ -313,7 +317,8 @@ class Match {
         return await addRebuiltMatchResult(
             this.info.matchNum, this.info.matchType, this.info.red.alliance, this.info.blue.alliance,
             this.info.red.points, this.info.red.fuelScored, this.info.red.endClimbsL1, this.info.red.endClimbsL2, this.info.red.endPark, this.info.red.autoClimbs, this.info.red.fouls, this.info.red.tFouls,
-            this.info.blue.points, this.info.blue.fuelScored, this.info.blue.endClimbsL1, this.info.blue.endClimbsL2, this.info.blue.endPark, this.info.blue.autoClimbs, this.info.blue.fouls, this.info.blue.tFouls
+            this.info.blue.points, this.info.blue.fuelScored, this.info.blue.endClimbsL1, this.info.blue.endClimbsL2, this.info.blue.endPark, this.info.blue.autoClimbs, this.info.blue.fouls, this.info.blue.tFouls,
+            this.matchStartedAt ?? new Date()
         );
     }
 
@@ -395,6 +400,15 @@ app.on("ready", () => {
         });
         return { success: true };
     });
+
+    ipcMain.on('update-playoff-bracket', (_event, state) => {
+        playoffBracketState = state;
+        BrowserWindow.getAllWindows().forEach(win => {
+            win.webContents.send('playoff-bracket-updated', state);
+        });
+    });
+
+    ipcMain.handle('get-playoff-bracket', () => playoffBracketState);
 
     ipcMain.on("startMatch", () => match.start());
     ipcMain.on("createMatch", (_, matchNum, matchType, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber, redFinalsWins, blueFinalsWins) => match.newMatch(matchNum, matchType, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber, redFinalsWins, blueFinalsWins));
