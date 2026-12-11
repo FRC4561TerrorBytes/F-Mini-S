@@ -10,6 +10,7 @@ type TeamRank = {
     teamNumber: number,
     teamName: string,
     rankingPoints: number,
+    averageRankingPoints: number,
     record: string,
     epa: number,
     matchesPlayed: number,
@@ -41,7 +42,7 @@ export async function updateRankingPoints(){
     const teamRanks: TeamRank[] = [];
 
     for (let j = 0; j < teams.length; j++) {
-        const teamNum = teams[j].number;
+        const teamNum = Number(teams[j].number);
         const teamName = teams[j].name || `Team ${teamNum}`;
         
         let rankingPoints = 0;
@@ -87,6 +88,7 @@ export async function updateRankingPoints(){
             teamNumber: teamNum,
             teamName: teamName,
             rankingPoints: rankingPoints,
+            averageRankingPoints: matchesAmt > 0 ? rankingPoints / matchesAmt : 0,
             record: recordString,
             epa: matchesAmt > 0 ? (pointsScored / matchesAmt) : 0,
             matchesPlayed: matchesAmt,
@@ -95,8 +97,8 @@ export async function updateRankingPoints(){
     }
 
     teamRanks.sort((a, b) => {
-        if (b.rankingPoints !== a.rankingPoints) {
-            return b.rankingPoints - a.rankingPoints;
+        if (b.averageRankingPoints !== a.averageRankingPoints) {
+            return b.averageRankingPoints - a.averageRankingPoints;
         }
         return b.epa - a.epa;
     });
@@ -124,7 +126,11 @@ export async function getRanks() {
             teamNumber: r.teamNumber || r.teamNum,
             teamName: r.teamName || `Team ${r.teamNumber || r.teamNum}`,
             rankingPoints: r.rankingPoints,
-            record: r.record || "0-0-0"
+            averageRankingPoints: r.averageRankingPoints ?? (r.matchesPlayed > 0 ? r.rankingPoints / r.matchesPlayed : 0),
+            record: r.record || "0-0-0",
+            epa: r.epa ?? 0,
+            matchesPlayed: r.matchesPlayed ?? 0,
+            yCards: r.yCards ?? 0
         }));
     } catch (e) {
         console.error("Error formatting ranks for frontend:", e);

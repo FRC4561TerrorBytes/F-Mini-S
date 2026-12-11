@@ -49,15 +49,6 @@ type OpenedScreen = {
   name: string;
 };
 
-type matchDisplay = {
-  redName: string;
-  redTeams: number[];
-  redTeamNames: string[];
-  blueName: string;
-  blueTeamNames: string[];
-  blueTeams: number[];
-};
-
 type MatchFinal = {
   number: number;
   redAllianceNum: number[];
@@ -243,15 +234,6 @@ class PlayoffsRunner {
 }
 
 function Match() {
-
-  class GlobalStorageBox {
-  private data = new Map<string, any>();
-  set(name: string, value: any) { this.data.set(name, value); }
-  get(name: string): any { return this.data.get(name); }
-  has(name: string): boolean { return this.data.has(name); }
-  remove(name: string) { this.data.delete(name); }
-}
-
 const sounds = {
   matchStart: new Audio('../../../../../images/start.wav'),
   periodChange: new Audio('../../../../../images/shift.wav'),
@@ -279,7 +261,6 @@ const playSound = (sound: HTMLAudioElement) => {
   const [isSerialConnected, setIsSerialConnected] = useState<boolean>(false);
   const [isSerialConnected2, setIsSerialConnected2] = useState<boolean>(false);
 
-  const [totalMatches, setTotalMatches] = useState<number>(0);
   const [teamNames, setTeamNames] = useState<MatchFinal[]>([]);
 
   const [selectedMatch, setSelectedMatch] = useState(1);
@@ -287,7 +268,6 @@ const playSound = (sound: HTMLAudioElement) => {
   const [matchType, setMatchType] = useState<'qualifications' | 'playoffs' | 'finals'>('qualifications');
 
   const [matchInfo, setMatchInfo] = useState<MatchInfoType>();
-  const [info, setInfo] = useState<matchDisplay>();
 
   const [displayOpen, setDisplayOpen] = useState(false);
   const [approveStatus, setApproveStatus] = useState<string>('');
@@ -478,7 +458,6 @@ useEffect(() => {
       }
 
       setTeamNames(tempTeamMatches);
-      setTotalMatches(tempTeamMatches.length);
     } catch (err) {
       console.error("Failed to load match schedules", err);
     }
@@ -502,29 +481,11 @@ useEffect(() => {
 
   useEffect(() => {
     const mI = window.myAPI.onMatchInfo((data: MatchInfoType) => {
-      
       setMatchInfo(data);
-      const matchNum = data.matchNum;
-
-      if (teamNames.length > 0 && teamNames[matchNum - 1]) {
-        setInfo({
-          redName: 'Red Alliance',
-          redTeams: teamNames[matchNum - 1].redAllianceNum,
-          redTeamNames: teamNames[matchNum - 1].redAlliance,
-          blueName: 'Blue Alliance',
-          blueTeamNames: teamNames[matchNum - 1].blueAlliance,
-          blueTeams: teamNames[matchNum - 1].blueAllianceNum,
-        });
-      } else {
-        setInfo({
-          redName: 'Red Alliance', redTeams: data.red.alliance, redTeamNames: [],
-          blueName: 'Blue Alliance', blueTeams: data.blue.alliance, blueTeamNames: [],
-        });
-      }
     });
 
     return () => mI();
-  }, [teamNames]);
+  }, []);
 
   useEffect(() => {
     getSchedule();

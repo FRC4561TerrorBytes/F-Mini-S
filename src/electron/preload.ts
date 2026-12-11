@@ -94,6 +94,7 @@ type TeamRank = {
     teamNumber: number,
     teamName: string,
     rankingPoints: number,
+    averageRankingPoints: number,
     record: string,
     epa: number,
     matchesPlayed: number,

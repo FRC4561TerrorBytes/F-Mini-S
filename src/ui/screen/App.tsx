@@ -96,6 +96,7 @@ type TeamRank = {
     teamNumber: number,
     teamName: string,
     rankingPoints: number,
+    averageRankingPoints: number,
     record: string,
     epa: number,
     matchesPlayed: number,
@@ -304,13 +305,13 @@ const playSound = (sound: HTMLAudioElement) => {
         let cancelled = false;
         setHistoricalResultsLoaded(false);
         window.myAPI.getMatchResultFiles()
-            .then(files => {
+            .then((files: matchResultFile[]) => {
                 if (!cancelled) {
                     setHistoricalResults(files ?? []);
                     setHistoricalResultsLoaded(true);
                 }
             })
-            .catch(err => {
+            .catch((err: unknown) => {
                 console.error('Failed to load match history for high-score check', err);
                 if (!cancelled) setHistoricalResultsLoaded(false);
             });
@@ -727,9 +728,8 @@ const playSound = (sound: HTMLAudioElement) => {
 
     return (
         <div style={{ width: '100vw', height: '100vh', background: 'radial-gradient(circle at center, #222 0%, #050505 100%)', display: 'flex', flexDirection: 'column', padding: '0', boxSizing: 'border-box', overflow: 'hidden' }}>
-            <div style={{ width: '100vw', background: '#111', borderBottom: '6px solid #ffde00', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '15px 40px 10px 40px', boxShadow: '0 8px 24px rgba(0,0,0,0.7)', boxSizing: 'border-box' }}>
-                <div style={{ width: '150px' }}></div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <div style={{ position: 'relative', width: '100vw', background: '#111', borderBottom: '6px solid #ffde00', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '15px 40px 10px 40px', boxShadow: '0 8px 24px rgba(0,0,0,0.7)', boxSizing: 'border-box' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
                     <h1 style={{ margin: '0', fontSize: '18px', textTransform: 'uppercase', letterSpacing: '6px', fontWeight: '900', color: '#ffde00', textShadow: '2px 2px 0px #000' }}>MINI FRC - REBUILT</h1>
                     <h1 style={{ margin: '5px 0 0 0', fontSize: '28px', textTransform: 'uppercase', letterSpacing: '3px', fontWeight: '950', color: '#fff' }}>CURRENT STANDINGS</h1>
                 </div>
@@ -741,8 +741,9 @@ const playSound = (sound: HTMLAudioElement) => {
                         <span style={{ width: '12%' }}>RANK</span>
                         <span style={{ width: '18%' }}>TEAM</span>
                         <span style={{ flex: '1' }}>NAME</span>
-                        <span style={{ width: '15%', textAlign: 'center' }}>RP</span>
-                        <span style={{ width: '20%', textAlign: 'right' }}>RECORD (W-L-M)</span>
+                        <span style={{ width: '15%', textAlign: 'center' }}>AVG RP</span>
+                        <span style={{ width: '15%', textAlign: 'center' }}>AVG MATCH SCORE</span>
+                        <span style={{ width: '20%', textAlign: 'right' }}>RECORD (W-L-T)</span>
                     </div>
 
                     <div className="no-scrollbar" style={{ flex: '1', overflow: 'hidden', position: 'relative' }}>
@@ -790,10 +791,13 @@ const playSound = (sound: HTMLAudioElement) => {
                                                 {team.teamName}
                                             </span>
                                             <span style={{ width: '15%', textAlign: 'center', fontSize: '20px', fontWeight: '950', color: '#ffde00', textShadow: '1px 1px 0px #000' }}>
-                                                {team.rankingPoints}
+                                                {(team.averageRankingPoints ?? 0).toFixed(2)}
+                                            </span>
+                                            <span style={{ width: '15%', textAlign: 'center', fontSize: '20px', fontWeight: '950', color: '#fff', textShadow: '1px 1px 0px #000' }}>
+                                                {(team.epa ?? 0).toFixed(2)}
                                             </span>
                                             <span style={{ width: '20%', textAlign: 'right', fontSize: '16px', fontWeight: '900', color: '#fff', fontFamily: 'monospace' }}>
-                                                {team.record.split('-')[0] + '-' + team.record.split('-')[1] + '-' + team.record.split('-').map(Number).reduce((sum, val) => sum + val, 0)}
+                                                {team.record}
                                             </span>
                                         </div>
                                     );
@@ -805,7 +809,7 @@ const playSound = (sound: HTMLAudioElement) => {
 
                 <div style={{ flex: '1', background: '#111', border: '4px solid #444', borderRadius: '16px', display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '15px' }}>
                     <h2 style={{ margin: '0 0 10px 0', fontSize: '18px', fontWeight: '950', color: '#ffde00', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'center', borderBottom: '3px solid #ffde00', paddingBottom: '5px' }}>
-                        MATCH LOG (FILE DATA)
+                        MATCHES
                     </h2>
                     <div className="no-scrollbar" style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto' }}>
                         {historicalResults.length === 0 && (
