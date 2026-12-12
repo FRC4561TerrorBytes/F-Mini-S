@@ -257,8 +257,10 @@ body, html {
 
 .red-score, .blue-score {
   margin: 0;
+  width: 100%;
   font-weight: 800;
   color: #fff;
+  text-align: center;
 }
 
 .fuel-container {

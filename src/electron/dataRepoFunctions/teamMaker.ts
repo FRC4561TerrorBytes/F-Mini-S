@@ -47,7 +47,7 @@ export async function addTeam( number : number, name : string, skill : number){
         skill : skill
     });
 
-    if(number == 0 || name == ("") || !(skill > 0 && skill < 6)){
+    if(!Number.isInteger(number) || number <= 0 || !name.trim() || !(skill > 0 && skill < 6)){
         return;
     }
 
@@ -62,7 +62,12 @@ export async function addTeam( number : number, name : string, skill : number){
         return;
     }
 
-    const teams = JSON.parse( await jsonToString(teamsPath));
+    const teams = JSON.parse(teamsString) as teamListFile;
+
+    if (!Array.isArray(teams) || teams.length === 0) {
+        safeWriteJSON(teamsPath, [team]);
+        return;
+    }
 
     // if(teams.length == 1){
     //     teams.push(team);
