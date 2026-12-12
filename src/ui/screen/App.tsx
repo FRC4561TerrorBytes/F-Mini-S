@@ -1,7 +1,8 @@
 import './App.css'
 import { useState, useRef, useEffect } from "react";
 import Webcam from "react-webcam";
-import type MatchResults from '../main/matchResults/matchResults';
+import PlayoffBracket from '../main/playoffBracket/playoffBracket';
+import AllianceDisplay from '../main/allianceDisplay/allianceDisplay';
 import { storageBox } from '../globalStorage';
 
 type matchDisplay = {
@@ -42,6 +43,10 @@ type matchInfo = {
     matchType: 'qualifications' | 'playoffs' | 'finals',
     autoWin: 'red' | 'blue' | 'none',
     period: number,
+    redAllianceNumber: number | null,
+    blueAllianceNumber: number | null,
+    redFinalsWins: number,
+    blueFinalsWins: number,
     red: alliancePerformance,
     blue: alliancePerformance
 }
@@ -91,6 +96,7 @@ type TeamRank = {
     teamNumber: number,
     teamName: string,
     rankingPoints: number,
+    averageRankingPoints: number,
     record: string,
     epa: number,
     matchesPlayed: number,
@@ -110,6 +116,7 @@ function App() {
     const [dis, setDis] = useState(0);
     const [rankings, setRankings] = useState<TeamRank[]>([]);
     const [historicalResults, setHistoricalResults] = useState<matchResultFile[]>([]);
+    const [historicalResultsLoaded, setHistoricalResultsLoaded] = useState(false);
     const [videoPlaying, setVideoPlaying] = useState<boolean>(false);
 
     const webcamRef = useRef<Webcam | null>(null);
@@ -137,6 +144,10 @@ const playSound = (sound: HTMLAudioElement) => {
     useEffect(() => {
 
         const unsubscribe = window.myAPI.onDisplayScreenChanged((screenIndex: number) => {
+            // Set this in the same update as the screen change. Doing it in an
+            // effect leaves one render where screen 1 shows the results before
+            // the winner video state has been reset.
+            setVideoPlaying(screenIndex === 1);
             setDis(screenIndex); 
         });
 
@@ -145,7 +156,6 @@ const playSound = (sound: HTMLAudioElement) => {
 
     useEffect(() => {
         if (dis === 1) {
-            setVideoPlaying(true);
             if(!(storageBox.get('result-sound') ?? false)){
                 playSound(sounds.MatchResult);
                 storageBox.set('result-sound', true);
@@ -202,9 +212,18 @@ const playSound = (sound: HTMLAudioElement) => {
 
              setMatchInfo(data);
 
-             if (disRef.current !== 1) {
-                 setFrozenMatchInfo(data);
-             }
+             setFrozenMatchInfo(previous => {
+                 const matchChanged = !previous
+                     || data.matchNum !== previous.matchNum
+                     || data.matchType !== previous.matchType
+                     || data.redAllianceNumber !== previous.redAllianceNumber
+                     || data.blueAllianceNumber !== previous.blueAllianceNumber
+                     || data.red.alliance.some((team, index) => team !== previous.red.alliance[index])
+                     || data.blue.alliance.some((team, index) => team !== previous.blue.alliance[index])
+                     || data.matchTime > previous.matchTime;
+
+                 return disRef.current !== 1 || matchChanged ? data : previous;
+             });
 
             const matchNum = data.matchNum;
 
@@ -278,6 +297,26 @@ const playSound = (sound: HTMLAudioElement) => {
         });
 
         return () => unsub();
+    }, [dis]);
+
+    useEffect(() => {
+        if (dis !== 1) return;
+
+        let cancelled = false;
+        setHistoricalResultsLoaded(false);
+        window.myAPI.getMatchResultFiles()
+            .then((files: matchResultFile[]) => {
+                if (!cancelled) {
+                    setHistoricalResults(files ?? []);
+                    setHistoricalResultsLoaded(true);
+                }
+            })
+            .catch((err: unknown) => {
+                console.error('Failed to load match history for high-score check', err);
+                if (!cancelled) setHistoricalResultsLoaded(false);
+            });
+
+        return () => { cancelled = true; };
     }, [dis]);
 
     const activeDeviceId = camId || fallbackId;
@@ -363,7 +402,7 @@ const playSound = (sound: HTMLAudioElement) => {
                                     </div>
                                     <div className='blue'>
                                         {((matchInfo?.matchType ?? 'playoffs') !== 'qualifications') && (
-                                            <h1 className='blue-name'>{info?.blueName ?? "None"}</h1>
+                                            <h1 className='blue-name'>{(matchInfo?.matchType === 'playoffs' || matchInfo?.matchType === 'finals') && matchInfo.blueAllianceNumber != null ? `Alliance ${matchInfo.blueAllianceNumber}` : info?.blueName ?? "None"}</h1>
                                         )}
                                         <div className='blue-teams-box'>
                                             {[0, 1, 2].map(i => (
@@ -391,7 +430,7 @@ const playSound = (sound: HTMLAudioElement) => {
                                     </div>
                                     <div className='red'>
                                         {((matchInfo?.matchType ?? 'playoffs') !== 'qualifications') && (
-                                            <h1 className='red-name'>{info?.redName ?? "None"}</h1>
+                                            <h1 className='red-name'>{(matchInfo?.matchType === 'playoffs' || matchInfo?.matchType === 'finals') && matchInfo.redAllianceNumber != null ? `Alliance ${matchInfo.redAllianceNumber}` : info?.redName ?? "None"}</h1>
                                         )}
                                         <div className='red-teams-box'>
                                             {[0, 1, 2].map(i => (
@@ -447,7 +486,7 @@ const playSound = (sound: HTMLAudioElement) => {
                                 <div className='red-info'>
                                     <div className='red'>
                                         {((matchInfo?.matchType ?? 'playoffs') !== 'qualifications') && (
-                                            <h1 className='red-name'>{info?.redName ?? "None"}</h1>
+                                            <h1 className='red-name'>{(matchInfo?.matchType === 'playoffs' || matchInfo?.matchType === 'finals') && matchInfo.redAllianceNumber != null ? `Alliance ${matchInfo.redAllianceNumber}` : info?.redName ?? "None"}</h1>
                                         )}
                                         <div className='red-teams-box'>
                                             {[0, 1, 2].map(i => (
@@ -477,7 +516,7 @@ const playSound = (sound: HTMLAudioElement) => {
                                 <div className='blue-info'>
                                     <div className='blue'>
                                         {((matchInfo?.matchType ?? 'playoffs') !== 'qualifications') && (
-                                            <h1 className='blue-name'>{info?.blueName ?? "None"}</h1>
+                                            <h1 className='blue-name'>{(matchInfo?.matchType === 'playoffs' || matchInfo?.matchType === 'finals') && matchInfo.blueAllianceNumber != null ? `Alliance ${matchInfo.blueAllianceNumber}` : info?.blueName ?? "None"}</h1>
                                         )}
                                         <div className='blue-teams-box'>
                                             {[0, 1, 2].map(i => (
@@ -543,6 +582,35 @@ const playSound = (sound: HTMLAudioElement) => {
 
         const redRP = frozenMatchInfo?.red?.rp ?? 0;
         const blueRP = frozenMatchInfo?.blue?.rp ?? 0;
+        const currentMatchNumber = frozenMatchInfo?.matchNum;
+        const currentMatchType = frozenMatchInfo?.matchType;
+        const getFinalsWinTotal = (teams: number[], allianceColor: 'red' | 'blue') => {
+            const sortedTeams = [...teams].sort((a, b) => a - b);
+            const previousWins = historicalResultsLoaded
+                ? historicalResults.reduce((wins, result) => {
+                    if (result.matchType !== 'finals' || result.matchNumber === currentMatchNumber) return wins;
+
+                    const alliance = result.alliance.find(candidate => {
+                        const resultTeams = [...candidate.teams].sort((a, b) => a - b);
+                        return resultTeams.length === sortedTeams.length && resultTeams.every((team, index) => team === sortedTeams[index]);
+                    });
+                    if (!alliance) return wins;
+
+                    const opponent = result.alliance.find(candidate => candidate.color !== alliance.color);
+                    return wins + (opponent && alliance.points > opponent.points ? 1 : 0);
+                }, 0)
+                : (allianceColor === 'red' ? frozenMatchInfo?.redFinalsWins : frozenMatchInfo?.blueFinalsWins) ?? 0;
+
+            return previousWins + (winner === allianceColor ? 1 : 0);
+        };
+        const redFinalsWins = getFinalsWinTotal(frozenMatchInfo?.red?.alliance ?? [], 'red');
+        const blueFinalsWins = getFinalsWinTotal(frozenMatchInfo?.blue?.alliance ?? [], 'blue');
+        const previousTournamentHigh = historicalResults.reduce((highest, result) => {
+            if (result.matchNumber === currentMatchNumber && result.matchType === currentMatchType) return highest;
+            return Math.max(highest, result.alliance[0].points, result.alliance[1].points);
+        }, Number.NEGATIVE_INFINITY);
+        const redIsUniqueTournamentHigh = historicalResultsLoaded && redTotal > blueTotal && redTotal > previousTournamentHigh;
+        const blueIsUniqueTournamentHigh = historicalResultsLoaded && blueTotal > redTotal && blueTotal > previousTournamentHigh;
 
         return (
             <div style={{ width: '100vw', height: '100vh', background: 'radial-gradient(circle at center, #1a1a1a 0%, #000 100%)', display: 'flex', flexDirection: 'column', padding: '0', boxSizing: 'border-box', overflow: 'hidden' }}>
@@ -554,8 +622,11 @@ const playSound = (sound: HTMLAudioElement) => {
                 </div>
 
                 <div style={{ display: 'flex', width: '100vw', flex: '1', alignItems: 'stretch', justifyContent: 'center', padding: '20px 40px', gap: '20px', boxSizing: 'border-box' }}>
-                    <div style={{ flex: '1', background: '#c22', border: winner === 'red' ? '8px solid #ffde00' : '4px solid #722', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxShadow: winner === 'red' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'red' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
+                    <div style={{ flex: '1', position: 'relative', background: '#c22', border: winner === 'red' ? '8px solid #ffde00' : '4px solid #722', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxShadow: winner === 'red' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'red' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
                         <div>
+                            {(frozenMatchInfo?.matchType === 'playoffs' || frozenMatchInfo?.matchType === 'finals') && frozenMatchInfo.redAllianceNumber != null && (
+                                <div style={{ textAlign: 'center', fontSize: '28px', fontWeight: '900', color: '#fff', textShadow: '3px 3px 0px #000', marginBottom: '12px' }}>Alliance {frozenMatchInfo.redAllianceNumber}</div>
+                            )}
                             <div style={{ display: 'flex', justifyContent: 'center', gap: '15px', background: '#722', padding: '15px', borderRadius: '16px', border: '4px solid #000' }}>
                                 {[0, 1, 2].map(i => (
                                     <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -566,13 +637,24 @@ const playSound = (sound: HTMLAudioElement) => {
                                     </div>
                                 ))}
                             </div>
+                            {redIsUniqueTournamentHigh && (
+                                <div style={{ textAlign: 'center', background: '#ffde00', border: '4px solid #000', borderRadius: '12px', padding: '10px', marginTop: '12px', color: '#000', fontSize: '24px', fontWeight: '900', textTransform: 'uppercase' }}>
+                                    New High Score
+                                </div>
+                            )}
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', margin: 'auto 0' }}>
+                        <div style={{ position: 'absolute', top: '50%', left: '50%', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', transform: 'translate(-50%, -50%)' }}>
                             <div style={{ fontSize: '14vw', fontWeight: '950', color: '#fff', lineHeight: '1', textShadow: '8px 8px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000' }}>{redTotal}</div>
                         </div>
-                        <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
-                            <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>+{redRP} RANKING POINTS</span>
-                        </div>
+                        {frozenMatchInfo?.matchType === 'finals' ? (
+                            <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
+                                <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>{redFinalsWins} {redFinalsWins === 1 ? 'WIN' : 'WINS'}{redFinalsWins >= 2 ? ' - WINNER' : ''}</span>
+                            </div>
+                        ) : frozenMatchInfo?.matchType !== 'playoffs' && (
+                            <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
+                                <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>+{redRP} RANKING POINTS</span>
+                            </div>
+                        )}
                     </div>
 
                     <div style={{ width: '38vw', background: '#222', border: '5px solid #444', borderRadius: '24px', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 10px 20px rgba(0,0,0,0.5)' }}>
@@ -601,8 +683,11 @@ const playSound = (sound: HTMLAudioElement) => {
                         </div>
                     </div>
 
-                    <div style={{ flex: '1', background: '#22c', border: winner === 'blue' ? '8px solid #ffde00' : '4px solid #227', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxShadow: winner === 'blue' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'blue' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
+                    <div style={{ flex: '1', position: 'relative', background: '#22c', border: winner === 'blue' ? '8px solid #ffde00' : '4px solid #227', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxShadow: winner === 'blue' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'blue' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
                         <div>
+                            {(frozenMatchInfo?.matchType === 'playoffs' || frozenMatchInfo?.matchType === 'finals') && frozenMatchInfo.blueAllianceNumber != null && (
+                                <div style={{ textAlign: 'center', fontSize: '28px', fontWeight: '900', color: '#fff', textShadow: '3px 3px 0px #000', marginBottom: '12px' }}>Alliance {frozenMatchInfo.blueAllianceNumber}</div>
+                            )}
                             <div style={{ display: 'flex', justifyContent: 'center', gap: '15px', background: '#227', padding: '15px', borderRadius: '16px', border: '4px solid #000' }}>
                                 {[0, 1, 2].map(i => (
                                     <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -613,13 +698,24 @@ const playSound = (sound: HTMLAudioElement) => {
                                     </div>
                                 ))}
                             </div>
+                            {blueIsUniqueTournamentHigh && (
+                                <div style={{ textAlign: 'center', background: '#ffde00', border: '4px solid #000', borderRadius: '12px', padding: '10px', marginTop: '12px', color: '#000', fontSize: '24px', fontWeight: '900', textTransform: 'uppercase' }}>
+                                    New High Score
+                                </div>
+                            )}
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', margin: 'auto 0' }}>
+                        <div style={{ position: 'absolute', top: '50%', left: '50%', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', transform: 'translate(-50%, -50%)' }}>
                             <div style={{ fontSize: '14vw', fontWeight: '950', color: '#fff', lineHeight: '1', textShadow: '8px 8px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000' }}>{blueTotal}</div>
                         </div>
-                        <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
-                            <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>+{blueRP} RANKING POINTS</span>
-                        </div>
+                        {frozenMatchInfo?.matchType === 'finals' ? (
+                            <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
+                                <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>{blueFinalsWins} {blueFinalsWins === 1 ? 'WIN' : 'WINS'}{blueFinalsWins >= 2 ? ' - WINNER' : ''}</span>
+                            </div>
+                        ) : frozenMatchInfo?.matchType !== 'playoffs' && (
+                            <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
+                                <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>+{blueRP} RANKING POINTS</span>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -632,9 +728,8 @@ const playSound = (sound: HTMLAudioElement) => {
 
     return (
         <div style={{ width: '100vw', height: '100vh', background: 'radial-gradient(circle at center, #222 0%, #050505 100%)', display: 'flex', flexDirection: 'column', padding: '0', boxSizing: 'border-box', overflow: 'hidden' }}>
-            <div style={{ width: '100vw', background: '#111', borderBottom: '6px solid #ffde00', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '15px 40px 10px 40px', boxShadow: '0 8px 24px rgba(0,0,0,0.7)', boxSizing: 'border-box' }}>
-                <div style={{ width: '150px' }}></div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <div style={{ position: 'relative', width: '100vw', background: '#111', borderBottom: '6px solid #ffde00', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '15px 40px 10px 40px', boxShadow: '0 8px 24px rgba(0,0,0,0.7)', boxSizing: 'border-box' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
                     <h1 style={{ margin: '0', fontSize: '18px', textTransform: 'uppercase', letterSpacing: '6px', fontWeight: '900', color: '#ffde00', textShadow: '2px 2px 0px #000' }}>MINI FRC - REBUILT</h1>
                     <h1 style={{ margin: '5px 0 0 0', fontSize: '28px', textTransform: 'uppercase', letterSpacing: '3px', fontWeight: '950', color: '#fff' }}>CURRENT STANDINGS</h1>
                 </div>
@@ -646,8 +741,9 @@ const playSound = (sound: HTMLAudioElement) => {
                         <span style={{ width: '12%' }}>RANK</span>
                         <span style={{ width: '18%' }}>TEAM</span>
                         <span style={{ flex: '1' }}>NAME</span>
-                        <span style={{ width: '15%', textAlign: 'center' }}>RP</span>
-                        <span style={{ width: '20%', textAlign: 'right' }}>RECORD (W-L-M)</span>
+                        <span style={{ width: '15%', textAlign: 'center' }}>AVG RP</span>
+                        <span style={{ width: '15%', textAlign: 'center' }}>AVG MATCH SCORE</span>
+                        <span style={{ width: '20%', textAlign: 'right' }}>RECORD (W-L-T)</span>
                     </div>
 
                     <div className="no-scrollbar" style={{ flex: '1', overflow: 'hidden', position: 'relative' }}>
@@ -695,10 +791,13 @@ const playSound = (sound: HTMLAudioElement) => {
                                                 {team.teamName}
                                             </span>
                                             <span style={{ width: '15%', textAlign: 'center', fontSize: '20px', fontWeight: '950', color: '#ffde00', textShadow: '1px 1px 0px #000' }}>
-                                                {team.rankingPoints}
+                                                {(team.averageRankingPoints ?? 0).toFixed(2)}
+                                            </span>
+                                            <span style={{ width: '15%', textAlign: 'center', fontSize: '20px', fontWeight: '950', color: '#fff', textShadow: '1px 1px 0px #000' }}>
+                                                {(team.epa ?? 0).toFixed(2)}
                                             </span>
                                             <span style={{ width: '20%', textAlign: 'right', fontSize: '16px', fontWeight: '900', color: '#fff', fontFamily: 'monospace' }}>
-                                                {team.record.split('-')[0] + '-' + team.record.split('-')[1] + '-' + team.record.split('-').map(Number).reduce((sum, val) => sum + val, 0)}
+                                                {team.record}
                                             </span>
                                         </div>
                                     );
@@ -710,7 +809,7 @@ const playSound = (sound: HTMLAudioElement) => {
 
                 <div style={{ flex: '1', background: '#111', border: '4px solid #444', borderRadius: '16px', display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '15px' }}>
                     <h2 style={{ margin: '0 0 10px 0', fontSize: '18px', fontWeight: '950', color: '#ffde00', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'center', borderBottom: '3px solid #ffde00', paddingBottom: '5px' }}>
-                        MATCH LOG (FILE DATA)
+                        MATCHES
                     </h2>
                     <div className="no-scrollbar" style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto' }}>
                         {historicalResults.length === 0 && (
@@ -754,6 +853,14 @@ const playSound = (sound: HTMLAudioElement) => {
         </div>
     );
 }
+
+    else if (dis === 3) {
+        return <PlayoffBracket />;
+    }
+
+    else if (dis === 4) {
+        return <AllianceDisplay />;
+    }
 
     return null;
 }

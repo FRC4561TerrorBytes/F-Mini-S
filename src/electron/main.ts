@@ -11,6 +11,8 @@ const devTools = true;
 let mainWindow: BrowserWindow | null = null;
 let ranksWindow: BrowserWindow | null = null;
 const activeScreens = new Map<number, screen>();
+let playoffBracketState: Record<string, { red: number; blue: number; win: 'red' | 'blue' | 'none' }> | null = null;
+let allianceSelectionState: { teams: number[] }[] = Array.from({ length: 8 }, () => ({ teams: [-1, -1, -1] }));
 
 function openLink(url: string) {
   shell.openExternal(url).catch(err => console.error("Failed to open link:", err));
@@ -53,6 +55,10 @@ type matchInfo = {
     matchType : 'qualifications' | 'playoffs' | 'finals',
     autoWin : 'red' | 'blue' | 'none',
     period: number,
+    redAllianceNumber: number | null,
+    blueAllianceNumber: number | null,
+    redFinalsWins: number,
+    blueFinalsWins: number,
     red: alliancePerformance,
     blue: alliancePerformance
 }
@@ -60,6 +66,7 @@ type matchInfo = {
 class Match {
     private timer: NodeJS.Timeout | null = null;
     private paused = true;
+    private matchStartedAt: Date | null = null;
     public info: matchInfo;
     public reTime: number = 0;
 
@@ -75,6 +82,7 @@ class Match {
 
         return {
             matchNum, matchTime: 160, matchType, autoWin: 'none', period: 1,
+            redAllianceNumber: null, blueAllianceNumber: null, redFinalsWins: 0, blueFinalsWins: 0,
             red: blankAlliance(redAlliance),
             blue: blankAlliance(blueAlliance)
         };
@@ -204,6 +212,7 @@ class Match {
             return;
         }
 
+        this.matchStartedAt = new Date();
         this.paused = false;
         this.timer = setInterval(() => {
             if (this.info.matchTime > -4 && !this.paused) {
@@ -232,9 +241,36 @@ class Match {
         this.broadcast();
     }
 
-    public newMatch(matchNum: number, matchType: 'qualifications' | 'finals' | 'playoffs', redAlliance : number[], blueAlliance : number[]) {
+    public abandon() {
         this.stop();
+        this.paused = true;
+        this.info.matchTime = 0;
+        this.info.period = 6;
+        this.info.autoWin = 'none';
+        (['red', 'blue'] as const).forEach(side => {
+            this.info[side].fuelScored = 0;
+            this.info[side].autoFuelScored = 0;
+            this.info[side].autoClimbs = 0;
+            this.info[side].endClimbsL1 = 0;
+            this.info[side].endClimbsL2 = 0;
+            this.info[side].endPark = 0;
+            this.info[side].fouls = 0;
+            this.info[side].tFouls = 0;
+            this.info[side].points = 0;
+            this.info[side].endPoints = 0;
+            this.info[side].rp = 0;
+        });
+        this.broadcast();
+    }
+
+    public newMatch(matchNum: number, matchType: 'qualifications' | 'finals' | 'playoffs', redAlliance : number[], blueAlliance : number[], redAllianceNumber: number | null = null, blueAllianceNumber: number | null = null, redFinalsWins = 0, blueFinalsWins = 0) {
+        this.stop();
+        this.matchStartedAt = null;
         this.info = this.createDefaultMatchInfo(matchNum, matchType, redAlliance, blueAlliance);
+        this.info.redAllianceNumber = redAllianceNumber;
+        this.info.blueAllianceNumber = blueAllianceNumber;
+        this.info.redFinalsWins = redFinalsWins;
+        this.info.blueFinalsWins = blueFinalsWins;
         this.pause(true);
         this.broadcast();
     }
@@ -282,7 +318,8 @@ class Match {
         return await addRebuiltMatchResult(
             this.info.matchNum, this.info.matchType, this.info.red.alliance, this.info.blue.alliance,
             this.info.red.points, this.info.red.fuelScored, this.info.red.endClimbsL1, this.info.red.endClimbsL2, this.info.red.endPark, this.info.red.autoClimbs, this.info.red.fouls, this.info.red.tFouls,
-            this.info.blue.points, this.info.blue.fuelScored, this.info.blue.endClimbsL1, this.info.blue.endClimbsL2, this.info.blue.endPark, this.info.blue.autoClimbs, this.info.blue.fouls, this.info.blue.tFouls
+            this.info.blue.points, this.info.blue.fuelScored, this.info.blue.endClimbsL1, this.info.blue.endClimbsL2, this.info.blue.endPark, this.info.blue.autoClimbs, this.info.blue.fouls, this.info.blue.tFouls,
+            this.matchStartedAt ?? new Date()
         );
     }
 
@@ -365,9 +402,28 @@ app.on("ready", () => {
         return { success: true };
     });
 
+    ipcMain.on('update-playoff-bracket', (_event, state) => {
+        playoffBracketState = state;
+        BrowserWindow.getAllWindows().forEach(win => {
+            win.webContents.send('playoff-bracket-updated', state);
+        });
+    });
+
+    ipcMain.handle('get-playoff-bracket', () => playoffBracketState);
+
+    ipcMain.on('update-alliance-selection', (_event, state) => {
+        allianceSelectionState = state;
+        BrowserWindow.getAllWindows().forEach(win => {
+            win.webContents.send('alliance-selection-updated', state);
+        });
+    });
+
+    ipcMain.handle('get-alliance-selection', () => allianceSelectionState);
+
     ipcMain.on("startMatch", () => match.start());
-    ipcMain.on("createMatch", (_, matchNum, matchType, redAlliance, blueAlliance) => match.newMatch(matchNum, matchType, redAlliance, blueAlliance));
+    ipcMain.on("createMatch", (_, matchNum, matchType, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber, redFinalsWins, blueFinalsWins) => match.newMatch(matchNum, matchType, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber, redFinalsWins, blueFinalsWins));
     ipcMain.on("pauseMatch", (_, state) => match.pause(state));
+    ipcMain.on("abandonMatch", () => match.abandon());
     ipcMain.on("autoClimbs", (_, amt, alliance) => match.autoClimbs(alliance, amt));
 
     ipcMain.on("l1Climbs", (_, amt, alliance) => match.l1Climbs(alliance, amt));

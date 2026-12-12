@@ -42,6 +42,7 @@ type TeamRank = {
     teamNumber: number,
     teamName: string,
     rankingPoints: number,
+    averageRankingPoints: number,
     record: string
 }
 
@@ -93,8 +94,8 @@ function App() {
                         <span style={{ width: '12%' }}>RANK</span>
                         <span style={{ width: '18%' }}>TEAM</span>
                         <span style={{ flex: '1' }}>NAME</span>
-                        <span style={{ width: '15%', textAlign: 'center' }}>RP</span>
-                        <span style={{ width: '20%', textAlign: 'right' }}>RECORD</span>
+                        <span style={{ width: '15%', textAlign: 'center' }}>AVG RP</span>
+                        <span style={{ width: '20%', textAlign: 'right' }}>W-L-T</span>
                     </div>
 
                     <div style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '6px', overflowY: 'auto' }}>
@@ -130,7 +131,7 @@ function App() {
                                         {team.teamName}
                                     </span>
                                     <span style={{ width: '15%', textAlign: 'center', fontSize: '20px', fontWeight: '950', color: '#ffde00', textShadow: '1px 1px 0px #000' }}>
-                                        {team.rankingPoints}
+                                        {(team.averageRankingPoints ?? 0).toFixed(2)}
                                     </span>
                                     <span style={{ width: '20%', textAlign: 'right', fontSize: '16px', fontWeight: '900', color: '#fff', fontFamily: 'monospace' }}>
                                         {team.record}
@@ -143,7 +144,7 @@ function App() {
 
                 <div style={{ flex: '1', background: '#111', border: '4px solid #444', borderRadius: '16px', display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '15px' }}>
                     <h2 style={{ margin: '0 0 10px 0', fontSize: '18px', fontWeight: '950', color: '#ffde00', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'center', borderBottom: '3px solid #ffde00', paddingBottom: '5px' }}>
-                        MATCH LOG (FILE DATA)
+                        MATCHES
                     </h2>
                     <div style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto' }}>
                         {historicalResults.length === 0 && (

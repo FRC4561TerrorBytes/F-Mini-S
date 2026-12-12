@@ -73,15 +73,28 @@ type matchInfo = {
   matchTime : number;
   autoWin: 'red' | 'blue' | 'none';
   period: number;
+  redAllianceNumber: number | null;
+  blueAllianceNumber: number | null;
+  redFinalsWins: number;
+  blueFinalsWins: number;
   red: alliancePerformance;
   blue: alliancePerformance;
 };
+
+export type PlayoffBracketState = Record<string, {
+  red: number;
+  blue: number;
+  win: 'red' | 'blue' | 'none';
+}>;
+
+export type AllianceSelectionState = { teams: number[] }[];
 
 type TeamRank = {
     rank: number,
     teamNumber: number,
     teamName: string,
     rankingPoints: number,
+    averageRankingPoints: number,
     record: string,
     epa: number,
     matchesPlayed: number,
@@ -118,12 +131,19 @@ export interface IElectronAPI {
     onColorMirrorToggle: (callback: (colorMirrored: boolean) => void) => () => void;
     onInstanceClosed: (callback: (deadId: number) => void) => () => void;
     onMatchInfo: (callback: (data: matchInfo) => void) => () => void;
+    updatePlayoffBracket: (state: PlayoffBracketState) => void;
+    getPlayoffBracket: () => Promise<PlayoffBracketState | null>;
+    onPlayoffBracketUpdate: (callback: (state: PlayoffBracketState) => void) => () => void;
+    updateAllianceSelection: (state: AllianceSelectionState) => void;
+    getAllianceSelection: () => Promise<AllianceSelectionState>;
+    onAllianceSelectionUpdate: (callback: (state: AllianceSelectionState) => void) => () => void;
     getActiveScreens: () => Promise<{ id: number; name: string }[]>;
 
     sendFuel: (alliance : string) => void;
     startMatch: () => void;
-    createMatch: (matchNum : number, matchType : 'qualifications' | 'finals' | 'playoffs', redAlliance : number[], blueAlliance : number[]) => void;
+    createMatch: (matchNum : number, matchType : 'qualifications' | 'finals' | 'playoffs', redAlliance : number[], blueAlliance : number[], redAllianceNumber?: number | null, blueAllianceNumber?: number | null, redFinalsWins?: number, blueFinalsWins?: number) => void;
     pauseMatch: (state : boolean) => void;
+    abandonMatch: () => void;
     autoClimbs: (amt : number, alliance : 'red' | 'blue') => void;
     l1Climbs: (amt : number, alliance : 'red' | 'blue') => void;
     l2Climbs: (amt : number, alliance : 'red' | 'blue') => void;
@@ -200,6 +220,30 @@ const api: IElectronAPI = {
         return () => { ipcRenderer.removeListener('MatchInfo', listener); };
     },
 
+    updatePlayoffBracket: (state) => {
+        ipcRenderer.send('update-playoff-bracket', state);
+    },
+
+    getPlayoffBracket: () => ipcRenderer.invoke('get-playoff-bracket'),
+
+    onPlayoffBracketUpdate: (callback) => {
+        const listener = (_event: IpcRendererEvent, state: PlayoffBracketState) => callback(state);
+        ipcRenderer.on('playoff-bracket-updated', listener);
+        return () => { ipcRenderer.removeListener('playoff-bracket-updated', listener); };
+    },
+
+    updateAllianceSelection: (state) => {
+        ipcRenderer.send('update-alliance-selection', state);
+    },
+
+    getAllianceSelection: () => ipcRenderer.invoke('get-alliance-selection'),
+
+    onAllianceSelectionUpdate: (callback) => {
+        const listener = (_event: IpcRendererEvent, state: AllianceSelectionState) => callback(state);
+        ipcRenderer.on('alliance-selection-updated', listener);
+        return () => { ipcRenderer.removeListener('alliance-selection-updated', listener); };
+    },
+
     getActiveScreens: () => ipcRenderer.invoke("getActiveScreens"),
 
     sendFuel: (alliance : string) => {
@@ -210,12 +254,16 @@ const api: IElectronAPI = {
         ipcRenderer.send('startMatch');
     },
 
-    createMatch: (matchNum : number, matchType : 'qualifications' | 'finals' | 'playoffs', redAlliance : number[], blueAlliance: number[]) => {
-        ipcRenderer.send('createMatch', matchNum, matchType, redAlliance, blueAlliance);
+    createMatch: (matchNum : number, matchType : 'qualifications' | 'finals' | 'playoffs', redAlliance : number[], blueAlliance: number[], redAllianceNumber?: number | null, blueAllianceNumber?: number | null, redFinalsWins?: number, blueFinalsWins?: number) => {
+        ipcRenderer.send('createMatch', matchNum, matchType, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber, redFinalsWins, blueFinalsWins);
     },
 
     pauseMatch: (state : boolean) => {
         ipcRenderer.send('pauseMatch', state);
+    },
+
+    abandonMatch: () => {
+        ipcRenderer.send('abandonMatch');
     },
 
     autoClimbs: (amt : number, alliance : 'red' | 'blue') => {

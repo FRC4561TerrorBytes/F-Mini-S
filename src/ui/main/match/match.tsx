@@ -15,18 +15,38 @@ type ElimMatch = {
   win: 'red' | 'blue' | 'none'
 }
 
+type PlayoffScheduleRow = {
+  match: string;
+  round: string;
+  type: string;
+  blue: string;
+  red: string;
+  winnerNext: string;
+  loserNext: string;
+};
+
+const PLAYOFF_MATCH_SCHEDULE: PlayoffScheduleRow[] = [
+  { match: '1', round: '1', type: 'Upper', blue: '8', red: '1', winnerNext: 'M7 (R)', loserNext: 'M5 (R)'},
+  { match: '2', round: '1', type: 'Upper', blue: '5', red: '4', winnerNext: 'M7 (B)', loserNext: 'M5 (B)'},
+  { match: '3', round: '1', type: 'Upper', blue: '7', red: '2', winnerNext: 'M8 (R)', loserNext: 'M6 (R)'},
+  { match: '4', round: '1', type: 'Upper', blue: '6', red: '3', winnerNext: 'M8 (B)', loserNext: 'M6 (B)'},
+  { match: '5', round: '2', type: 'Lower', blue: 'L2', red: 'L1', winnerNext: 'M10 (B)', loserNext: 'Eliminated' },
+  { match: '6', round: '2', type: 'Lower', blue: 'L4', red: 'L3', winnerNext: 'M9 (B)', loserNext: 'Eliminated'},
+  { match: '7', round: '2', type: 'Upper', blue: 'W2', red: 'W1', winnerNext: 'M11 (R)', loserNext: 'M9 (R)'},
+  { match: '8', round: '2', type: 'Upper', blue: 'W4', red: 'W3', winnerNext: 'M11 (B)', loserNext: 'M10 (R)'},
+  { match: '9', round: '3', type: 'Lower', blue: 'W6', red: 'L7', winnerNext: 'M12 (B)', loserNext: 'Eliminated'},
+  { match: '10', round: '3', type: 'Lower', blue: 'W5', red: 'L8', winnerNext: 'M12 (R)', loserNext: 'Eliminated'},
+  { match: '11', round: '4', type: 'Upper', blue: 'W8', red: 'W7', winnerNext: 'M14 (R)', loserNext: 'M13 (R)'},
+  { match: '12', round: '4', type: 'Lower', blue: 'W9', red: 'W10', winnerNext: 'M13 (B)', loserNext: 'Eliminated'},
+  { match: '13', round: '5', type: 'Lower', blue: 'W12', red: 'L11', winnerNext: 'M14 (B)', loserNext: 'Eliminated'},
+  { match: '14', round: 'Finals', type: 'Finals', blue: 'W13', red: 'W11', winnerNext: 'M15', loserNext: 'M15'},
+  { match: '15', round: 'Finals', type: 'Finals', blue: 'W13', red: 'W11', winnerNext: 'M16*', loserNext: 'M16*'},
+  { match: '16*', round: 'Finals', type: 'Finals', blue: 'W13', red: 'W11', winnerNext: 'Champion', loserNext: '—'},
+];
+
 type OpenedScreen = {
   id: number;
   name: string;
-};
-
-type matchDisplay = {
-  redName: string;
-  redTeams: number[];
-  redTeamNames: string[];
-  blueName: string;
-  blueTeamNames: string[];
-  blueTeams: number[];
 };
 
 type MatchFinal = {
@@ -58,6 +78,10 @@ type MatchInfoType = {
   matchTime: number;
   autoWin: 'red' | 'blue' | 'none';
   period: number;
+  redAllianceNumber: number | null;
+  blueAllianceNumber: number | null;
+  redFinalsWins: number;
+  blueFinalsWins: number;
   red: alliancePerformance;
   blue: alliancePerformance;
 };
@@ -175,33 +199,33 @@ class PlayoffsRunner {
       else { this.brac.match8.blue = this.brac.match4.blue; this.brac.match6.blue = this.brac.match4.red; }
     } else if(this.curMatch === 5){
       this.brac.match5.win = winner;
-      this.brac.match9.red = winner === 'red' ? this.brac.match5.red : this.brac.match5.blue;
+      this.brac.match10.blue = winner === 'red' ? this.brac.match5.red : this.brac.match5.blue;
     } else if(this.curMatch === 6){
       this.brac.match6.win = winner;
-      this.brac.match10.red = winner === 'red' ? this.brac.match6.red : this.brac.match6.blue;
+      this.brac.match9.blue = winner === 'red' ? this.brac.match6.red : this.brac.match6.blue;
     } else if(this.curMatch === 7){
       this.brac.match7.win = winner;
-      if(winner === 'red'){ this.brac.match11.red = this.brac.match7.red; this.brac.match9.blue = this.brac.match7.blue; }
-      else { this.brac.match11.red = this.brac.match7.blue; this.brac.match9.blue = this.brac.match7.red; }
+      if(winner === 'red'){ this.brac.match11.red = this.brac.match7.red; this.brac.match9.red = this.brac.match7.blue; }
+      else { this.brac.match11.red = this.brac.match7.blue; this.brac.match9.red = this.brac.match7.red; }
     } else if(this.curMatch === 8){
       this.brac.match8.win = winner;
-      if(winner === 'red'){ this.brac.match11.blue = this.brac.match8.red; this.brac.match10.blue = this.brac.match8.blue; }
-      else { this.brac.match11.blue = this.brac.match8.blue; this.brac.match10.blue = this.brac.match8.red; }
+      if(winner === 'red'){ this.brac.match11.blue = this.brac.match8.red; this.brac.match10.red = this.brac.match8.blue; }
+      else { this.brac.match11.blue = this.brac.match8.blue; this.brac.match10.red = this.brac.match8.red; }
     } else if(this.curMatch === 9){
       this.brac.match9.win = winner;
-      this.brac.match12.red = winner === 'red' ? this.brac.match9.red : this.brac.match9.blue;
+      this.brac.match12.blue = winner === 'red' ? this.brac.match9.red : this.brac.match9.blue;
     } else if(this.curMatch === 10){
       this.brac.match10.win = winner;
-      this.brac.match12.blue = winner === 'red' ? this.brac.match10.red : this.brac.match10.blue;
+      this.brac.match12.red = winner === 'red' ? this.brac.match10.red : this.brac.match10.blue;
     } else if(this.curMatch === 11){
       this.brac.match11.win = winner;
-      if(winner === 'red'){ this.brac.finalTeams.red = this.brac.match11.red; this.brac.match13.blue = this.brac.match11.blue; }
-      else { this.brac.finalTeams.red = this.brac.match11.blue; this.brac.match13.blue = this.brac.match11.red; }
+      this.brac.match13.red = winner === 'red' ? this.brac.match11.blue : this.brac.match11.red;
     } else if(this.curMatch === 12){
       this.brac.match12.win = winner;
-      this.brac.match13.red = winner === 'red' ? this.brac.match12.red : this.brac.match12.blue;
+      this.brac.match13.blue = winner === 'red' ? this.brac.match12.red : this.brac.match12.blue;
     } else if(this.curMatch === 13){
       this.brac.match13.win = winner;
+      this.brac.finalTeams.red = this.brac.match11.win === 'red' ? this.brac.match11.red : this.brac.match11.blue;
       this.brac.finalTeams.blue = winner === 'red' ? this.brac.match13.red : this.brac.match13.blue;
     }
 
@@ -210,21 +234,13 @@ class PlayoffsRunner {
 }
 
 function Match() {
-
-  class GlobalStorageBox {
-  private data = new Map<string, any>();
-  set(name: string, value: any) { this.data.set(name, value); }
-  get(name: string): any { return this.data.get(name); }
-  has(name: string): boolean { return this.data.has(name); }
-  remove(name: string) { this.data.delete(name); }
-}
-
 const sounds = {
   matchStart: new Audio('../../../../../images/start.wav'),
   periodChange: new Audio('../../../../../images/shift.wav'),
   teleStart: new Audio('../../../../../images/resume.wav'),
   matchEnd: new Audio('../../../../../images/end.wav'),
   warning: new Audio('../../../../../images/warning.wav'),
+  foghorn: new Audio('../../../../../images/foghorn.wav'),
 };
 
 const playSound = (sound: HTMLAudioElement) => {
@@ -245,7 +261,6 @@ const playSound = (sound: HTMLAudioElement) => {
   const [isSerialConnected, setIsSerialConnected] = useState<boolean>(false);
   const [isSerialConnected2, setIsSerialConnected2] = useState<boolean>(false);
 
-  const [totalMatches, setTotalMatches] = useState<number>(0);
   const [teamNames, setTeamNames] = useState<MatchFinal[]>([]);
 
   const [selectedMatch, setSelectedMatch] = useState(1);
@@ -253,12 +268,11 @@ const playSound = (sound: HTMLAudioElement) => {
   const [matchType, setMatchType] = useState<'qualifications' | 'playoffs' | 'finals'>('qualifications');
 
   const [matchInfo, setMatchInfo] = useState<MatchInfoType>();
-  const [info, setInfo] = useState<matchDisplay>();
 
   const [displayOpen, setDisplayOpen] = useState(false);
-  const [isPaused, setIsPaused] = useState<boolean>(false);
-
   const [approveStatus, setApproveStatus] = useState<string>('');
+  const [finalsAllianceWins, setFinalsAllianceWins] = useState<Record<number, number>>({});
+  const approvedFinalsWinsRef = useRef(new Map<number, number>());
 
   const playoffsRunnerRef = useRef(new PlayoffsRunner());
 
@@ -381,7 +395,7 @@ useEffect(() => {
 
     shift(matchInfo.period)
 
-    if(matchInfo.matchTime <= 130)
+    if(matchInfo.matchTime > 0 && matchInfo.matchTime <= 130)
       playSound(sounds.periodChange);
     lastPeriod.current = matchInfo.period;
   }
@@ -444,7 +458,6 @@ useEffect(() => {
       }
 
       setTeamNames(tempTeamMatches);
-      setTotalMatches(tempTeamMatches.length);
     } catch (err) {
       console.error("Failed to load match schedules", err);
     }
@@ -468,36 +481,35 @@ useEffect(() => {
 
   useEffect(() => {
     const mI = window.myAPI.onMatchInfo((data: MatchInfoType) => {
-      
       setMatchInfo(data);
-      const matchNum = data.matchNum;
-
-      if (teamNames.length > 0 && teamNames[matchNum - 1]) {
-        setInfo({
-          redName: 'Red Alliance',
-          redTeams: teamNames[matchNum - 1].redAllianceNum,
-          redTeamNames: teamNames[matchNum - 1].redAlliance,
-          blueName: 'Blue Alliance',
-          blueTeamNames: teamNames[matchNum - 1].blueAlliance,
-          blueTeams: teamNames[matchNum - 1].blueAllianceNum,
-        });
-      } else {
-        setInfo({
-          redName: 'Red Alliance', redTeams: data.red.alliance, redTeamNames: [],
-          blueName: 'Blue Alliance', blueTeams: data.blue.alliance, blueTeamNames: [],
-        });
-      }
     });
 
     return () => mI();
-  }, [teamNames]);
+  }, []);
 
   useEffect(() => {
     getSchedule();
   }, []);
 
   useEffect(() => {
+    window.myAPI.updateAllianceSelection(alliances);
+  }, [alliances]);
+
+  useEffect(() => {
+    if (matchType !== 'qualifications') return;
+
+    const scheduleEntry = teamNames[selectedMatch - 1];
+    if (!scheduleEntry) return;
+
+    setSelectedTeams([
+      { teams: scheduleEntry.redAllianceNum },
+      { teams: scheduleEntry.blueAllianceNum }
+    ]);
+  }, [matchType, selectedMatch, teamNames]);
+
+  useEffect(() => {
     if (matchType !== 'playoffs') return;
+    window.myAPI.updatePlayoffBracket(playoffsRunnerRef.current.brac);
     const curNum = playoffsRunnerRef.current.getCurMatch();
     setSelectedMatch(curNum);
     fillTeamsFromBracket(curNum);
@@ -787,7 +799,18 @@ useEffect(() => {
 
   const newMatch = async (matchNum: number, type: 'qualifications' | 'playoffs' | 'finals', redAlliance: number[], blueAlliance: number[]) => {
 
-    await window.myAPI.createMatch(matchNum, type, redAlliance, blueAlliance);
+    const matchup = type === 'playoffs' ? playoffsRunnerRef.current.getMatchup(matchNum) : null;
+    const allianceNumberForTeams = (teams: number[]) => {
+      const index = alliances.findIndex(alliance => alliance.teams.every((team, i) => team === teams[i]));
+      return index >= 0 ? index + 1 : null;
+    };
+    const redAllianceNumber = type === 'playoffs' ? matchup?.red ?? null : type === 'finals' ? allianceNumberForTeams(redAlliance) : null;
+    const blueAllianceNumber = type === 'playoffs' ? matchup?.blue ?? null : type === 'finals' ? allianceNumberForTeams(blueAlliance) : null;
+    await window.myAPI.createMatch(
+      matchNum, type, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber,
+      finalsAllianceWins[redAllianceNumber ?? -1] ?? 0,
+      finalsAllianceWins[blueAllianceNumber ?? -1] ?? 0
+    );
     setApproveStatus('');
     sendDataToHardware('red', 'CMD:LED:GREEN');
     sendDataToHardware('blue', 'CMD:LED:GREEN');
@@ -809,10 +832,10 @@ useEffect(() => {
     sendDataToHardware('blue', "CMD:MOTOR:ON");
   };
 
-  const togglePauseMatch = () => {
-    const nextState = !isPaused;
-    setIsPaused(nextState);
-    window.myAPI.pauseMatch(nextState);
+  const abandonMatch = () => {
+    playSound(sounds.foghorn)
+    window.myAPI.abandonMatch();
+    setApproveStatus('Match abandoned. Timer set to 0 and alliance scores cleared.');
   };
 
  const handleMetricAdjustment = (
@@ -843,6 +866,7 @@ useEffect(() => {
     if (matchType === 'playoffs') {
       const winner: 'red' | 'blue' = matchInfo.blue.points > matchInfo.red.points ? 'blue' : 'red';
       playoffsRunnerRef.current.matchPlayed(winner);
+      window.myAPI.updatePlayoffBracket(playoffsRunnerRef.current.brac);
       const nextNum = playoffsRunnerRef.current.getCurMatch();
       setSelectedMatch(nextNum);
       fillTeamsFromBracket(nextNum);
@@ -850,6 +874,19 @@ useEffect(() => {
       const nextNum = selectedMatch + 1;
       setSelectedMatch(nextNum);
       updateQualAlliance(nextNum);
+    } else if (matchType === 'finals') {
+      const winningAllianceNumber = matchInfo.red.points === matchInfo.blue.points
+        ? null
+        : matchInfo.red.points > matchInfo.blue.points
+          ? matchInfo.redAllianceNumber
+          : matchInfo.blueAllianceNumber;
+      if (winningAllianceNumber != null) {
+        approvedFinalsWinsRef.current.set(matchInfo.matchNum, winningAllianceNumber);
+        setFinalsAllianceWins(previous => ({
+          ...previous,
+          [winningAllianceNumber]: (previous[winningAllianceNumber] ?? 0) + 1
+        }));
+      }
     }
 
   };
@@ -857,6 +894,16 @@ useEffect(() => {
   const undoApproval = async () => {
     if (!matchInfo) return;
     const success = await window.myAPI.undoMatchApproval(matchInfo.matchNum, matchInfo.matchType);
+    if (success && matchInfo.matchType === 'finals') {
+      const winningAllianceNumber = approvedFinalsWinsRef.current.get(matchInfo.matchNum);
+      if (winningAllianceNumber != null) {
+        approvedFinalsWinsRef.current.delete(matchInfo.matchNum);
+        setFinalsAllianceWins(previous => ({
+          ...previous,
+          [winningAllianceNumber]: Math.max(0, (previous[winningAllianceNumber] ?? 0) - 1)
+        }));
+      }
+    }
     setApproveStatus(success ? `Match ${matchInfo.matchNum} approval undone — rescoring is safe.` : 'Nothing to undo for this match.');
   };
 
@@ -1021,6 +1068,8 @@ useEffect(() => {
         <button onClick={() => window.myAPI.changeDisplayScreen(0)}>Show Match Screen (0)</button>
         <button onClick={() => window.myAPI.changeDisplayScreen(1)}>Show Results Screen (1)</button>
         <button onClick={() => window.myAPI.changeDisplayScreen(2)}>Show Standings Screen (2)</button>
+        <button onClick={() => window.myAPI.changeDisplayScreen(3)}>Show Playoff Bracket Screen (3)</button>
+        <button onClick={() => window.myAPI.changeDisplayScreen(4)}>Show Alliances Screen (4)</button>
       </div>
 
       {(matchType === 'finals' || matchType === 'qualifications') && (
@@ -1055,9 +1104,7 @@ useEffect(() => {
 
       <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
         <button className='match-start' onClick={() => startMatch()}>Play Match</button>
-        <button className='match-start' onClick={togglePauseMatch}>
-          {isPaused ? "Resume Match" : "Pause Match"}
-        </button>
+        <button className='match-start' onClick={abandonMatch}>Abandon Match</button>
         <button className='match-start' onClick={approveAndAdvance} disabled={!matchInfo}>
           Approve Match & Advance
         </button>
@@ -1136,7 +1183,7 @@ useEffect(() => {
                 <div style={{ display: 'flex', gap: '8px' }}>
                   {alliance.teams.map((teamVal, teamDex) => (
                     <div key={teamDex} style={{ flex: 1 }}>
-                      <label style={{ fontSize: '11px' }}>Pick {teamDex + 1}</label>
+                      <label style={{ fontSize: '11px' }}>{teamDex === 0 ? 'Captain' : `Pick ${teamDex}`}</label>
                       <input
                         className="cam-select"
                         type="text"
@@ -1150,6 +1197,33 @@ useEffect(() => {
                 </div>
               </div>
             ))}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginTop: '25px' }}>
+            <h2 style={{ margin: 0 }}>Playoff Match Schedule</h2>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse', color: 'var(--text-main)' }}>
+              <thead>
+                <tr>
+                  {['Round', 'Match', 'Type', 'Blue', 'Red', 'Winner', 'Loser'].map(header => (
+                    <th key={header} style={{ padding: '9px 8px', borderBottom: '2px solid #555', textAlign: 'center', whiteSpace: 'nowrap' }}>{header}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {PLAYOFF_MATCH_SCHEDULE.map(row => (
+                  <tr key={row.match}>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.round}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444', fontWeight: 800 }}>{row.match}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.type}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444', color: '#0a84ff', fontWeight: 800 }}>{row.blue}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444', color: '#ff453a', fontWeight: 800 }}>{row.red}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.winnerNext}</td>
+                    <td style={{ padding: '8px', borderBottom: '1px solid #444' }}>{row.loserNext}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

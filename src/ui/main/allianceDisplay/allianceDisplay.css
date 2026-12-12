@@ -1,0 +1,103 @@
+.alliance-display {
+  width: 100vw;
+  min-height: 100vh;
+  padding: 24px 33px;
+  box-sizing: border-box;
+  background: radial-gradient(circle at center, #222 0%, #050505 100%);
+  color: #fff;
+}
+
+.alliance-display-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(210px, 1fr));
+  gap: 16px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+.unpicked-teams {
+  max-width: 1500px;
+  margin: 24px auto 0;
+  border: 3px solid #444;
+  border-radius: 12px;
+  background: #111;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.unpicked-teams h2 {
+  margin: 0;
+  padding: 10px 14px;
+  background: #222;
+  color: #ffde00;
+  text-align: center;
+  font-size: 21px;
+  text-transform: uppercase;
+}
+
+.unpicked-team-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-height: 200px;
+  grid-auto-rows: minmax(0, 1fr);
+  overflow-y: auto;
+}
+.unpicked-team-column { min-width: 0; }
+.unpicked-team-row {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 10px;
+  border-top: 1px solid #333;
+  font-size: 12px;
+}
+
+.unpicked-team-row:nth-child(even) { background: #1b1b1b; }
+.unpicked-team-rank { flex: 0 0 24px; color: #aaa; font-size: 11px; }
+.unpicked-team-row strong { flex: 0 0 42px; color: #ffde00; }
+.unpicked-team-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unpicked-empty { margin: 0; padding: 22px; color: #aaa; text-align: center; }
+
+.alliance-card {
+  overflow: hidden;
+  border: 3px solid #ffde00;
+  border-radius: 12px;
+  background: #111;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+
+.alliance-card h2 {
+  margin: 0;
+  padding: 10px 12px;
+  background: #ffde00;
+  color: #000;
+  text-align: center;
+  font-size: 21px;
+  text-transform: uppercase;
+}
+
+.alliance-slot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 13px;
+  border-top: 2px solid #444;
+  font-size: 18px;
+}
+
+.alliance-slot strong { color: #ffde00; }
+.alliance-slot span {
+  min-width: 0;
+  max-width: 68%;
+  overflow: hidden;
+  font-weight: 900;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .alliance-display-grid { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+  .unpicked-team-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

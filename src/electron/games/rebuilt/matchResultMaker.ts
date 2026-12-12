@@ -57,7 +57,8 @@ function climbPoints(autoClimbs: number, l1: number, l2: number, park: number) {
  */
 export async function addRebuiltMatchResult(matchNum : number, matchType : string, redAlliance : number[], blueAlliance : number[],
     redPoints : number,  redFuelScored : number, redEndClimbsL1 : number, redEndClimbsL2 : number, redEndPark : number, redAutoClimbs : number, redFouls: number, redTFouls: number,
-    bluePoints : number,  blueFuelScored : number, blueEndClimbsL1 : number, blueEndClimbsL2 : number, blueEndPark : number, blueAutoClimbs : number, blueFouls : number, blueTFouls : number
+    bluePoints : number,  blueFuelScored : number, blueEndClimbsL1 : number, blueEndClimbsL2 : number, blueEndPark : number, blueAutoClimbs : number, blueFouls : number, blueTFouls : number,
+    playedAt: Date = new Date()
 ): Promise<boolean> {
 
     let matchResults: matchResultFile[] = [];
@@ -73,14 +74,11 @@ export async function addRebuiltMatchResult(matchNum : number, matchType : strin
 
     if (matchResults.some(m => m.matchNumber === matchNum && m.matchType === matchType)) return false;
 
-    const time = new Date();
-    time.setMinutes(time.getMinutes() - 2, time.getSeconds() - 40);
-
-    const day = time.getDate();
-    const month = time.getMonth() + 1;
-    const year = time.getFullYear();
-    const hour = time.getHours();
-    const minute = time.getMinutes();
+    const day = playedAt.getDate();
+    const month = playedAt.getMonth() + 1;
+    const year = playedAt.getFullYear();
+    const hour = playedAt.getHours();
+    const minute = playedAt.getMinutes();
 
     const redClimbPoints = climbPoints(redAutoClimbs, redEndClimbsL1, redEndClimbsL2, redEndPark);
     const blueClimbPoints = climbPoints(blueAutoClimbs, blueEndClimbsL1, blueEndClimbsL2, blueEndPark);
