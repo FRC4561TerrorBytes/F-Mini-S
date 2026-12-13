@@ -74,7 +74,7 @@ function PlayoffBracket() {
         <section className="bracket-column round-four">
           <h2>Round 4</h2>
           <MatchCard match="11" red={allianceLabel(bracketState, '11', 'red', 'Winner of M7')} blue={allianceLabel(bracketState, '11', 'blue', 'Winner of M8')} top="24%" />
-          <MatchCard match="12" red={allianceLabel(bracketState, '12', 'red', 'Loser of M10')} blue={allianceLabel(bracketState, '12', 'blue', 'Winner of M9')} top="calc(60% + 70px)" />
+          <MatchCard match="12" red={allianceLabel(bracketState, '12', 'red', 'Winner of M10')} blue={allianceLabel(bracketState, '12', 'blue', 'Winner of M9')} top="calc(60% + 70px)" />
         </section>
 
         <section className="bracket-column round-five">
