@@ -89,6 +89,17 @@ export type PlayoffBracketState = Record<string, {
 
 export type AllianceSelectionState = { teams: number[] }[];
 
+export type PlayoffState = {
+    bracket: PlayoffBracketState;
+    currentMatch: number;
+    finalsRedWins: number;
+    finalsBlueWins: number;
+    finalsOvertimeCount: number;
+    finalsNextMatch: number;
+    finalsAllianceWins: Record<number, number>;
+    alliances: AllianceSelectionState;
+};
+
 type TeamRank = {
     rank: number,
     teamNumber: number,
@@ -137,6 +148,8 @@ export interface IElectronAPI {
     updateAllianceSelection: (state: AllianceSelectionState) => void;
     getAllianceSelection: () => Promise<AllianceSelectionState>;
     onAllianceSelectionUpdate: (callback: (state: AllianceSelectionState) => void) => () => void;
+    getPlayoffState: () => Promise<PlayoffState | null>;
+    savePlayoffState: (state: PlayoffState) => Promise<void>;
     getActiveScreens: () => Promise<{ id: number; name: string }[]>;
 
     sendFuel: (alliance : string) => void;
@@ -237,6 +250,8 @@ const api: IElectronAPI = {
     },
 
     getAllianceSelection: () => ipcRenderer.invoke('get-alliance-selection'),
+    getPlayoffState: () => ipcRenderer.invoke('get-playoff-state'),
+    savePlayoffState: (state) => ipcRenderer.invoke('save-playoff-state', state),
 
     onAllianceSelectionUpdate: (callback) => {
         const listener = (_event: IpcRendererEvent, state: AllianceSelectionState) => callback(state);

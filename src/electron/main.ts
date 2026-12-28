@@ -5,6 +5,7 @@ import { getTeamName, getTeamNamesList, getTeamNumList, getTeamSkillList, import
 import { getMatchSchedule, matchOptions, updateMatchSchedule } from './dataRepoFunctions/matchMaker.js';
 import { addRebuiltMatchResult, getMatchResult, getMatchResultFile, removeMatchResult } from './games/rebuilt/matchResultMaker.js';
 import { getRanks } from './dataRepoFunctions/rankingMaker.js';
+import { getPlayoffState, savePlayoffState } from './playoffStateStorage.js';
 
 const devTools = true;
 
@@ -419,6 +420,9 @@ app.on("ready", () => {
     });
 
     ipcMain.handle('get-alliance-selection', () => allianceSelectionState);
+
+    ipcMain.handle('get-playoff-state', async () => await getPlayoffState());
+    ipcMain.handle('save-playoff-state', (_event, state) => savePlayoffState(state));
 
     ipcMain.on("startMatch", () => match.start());
     ipcMain.on("createMatch", (_, matchNum, matchType, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber, redFinalsWins, blueFinalsWins) => match.newMatch(matchNum, matchType, redAlliance, blueAlliance, redAllianceNumber, blueAllianceNumber, redFinalsWins, blueFinalsWins));

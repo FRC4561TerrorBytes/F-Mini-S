@@ -137,6 +137,10 @@ const playSound = (sound: HTMLAudioElement) => {
   });
 };
 
+const formatMatchNumber = (matchNum: number) => (
+    matchNum >= 1000 ? `Overtime ${matchNum - 1000}` : `${matchNum}`
+);
+
     useEffect(() => {
         disRef.current = dis;
     }, [dis]);
@@ -584,11 +588,17 @@ const playSound = (sound: HTMLAudioElement) => {
         const blueRP = frozenMatchInfo?.blue?.rp ?? 0;
         const currentMatchNumber = frozenMatchInfo?.matchNum;
         const currentMatchType = frozenMatchInfo?.matchType;
+        const isFinalsSeries = currentMatchType === 'finals'
+            || (currentMatchType === 'playoffs' && currentMatchNumber != null
+                && ((currentMatchNumber >= 14 && currentMatchNumber <= 16) || currentMatchNumber >= 1000));
         const getFinalsWinTotal = (teams: number[], allianceColor: 'red' | 'blue') => {
             const sortedTeams = [...teams].sort((a, b) => a - b);
             const previousWins = historicalResultsLoaded
                 ? historicalResults.reduce((wins, result) => {
-                    if (result.matchType !== 'finals' || result.matchNumber === currentMatchNumber) return wins;
+                    const isFinalsResult = result.matchType === 'finals'
+                        || (result.matchType === 'playoffs'
+                            && ((result.matchNumber >= 14 && result.matchNumber <= 16) || result.matchNumber >= 1000));
+                    if (!isFinalsResult || result.matchNumber === currentMatchNumber) return wins;
 
                     const alliance = result.alliance.find(candidate => {
                         const resultTeams = [...candidate.teams].sort((a, b) => a - b);
@@ -617,22 +627,22 @@ const playSound = (sound: HTMLAudioElement) => {
                 <div style={{ width: '100vw', background: '#222', borderBottom: '6px solid #ffde00', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '15px 0 10px 0', boxShadow: '0 8px 24px rgba(0,0,0,0.6)' }}>
                     <h1 style={{ margin: '0', fontSize: '18px', textTransform: 'uppercase', letterSpacing: '6px', fontWeight: '900', color: '#ffde00', textShadow: '2px 2px 0px #000' }}>MINI FRC - REBUILT</h1>
                     <h1 style={{ margin: '5px 0 0 0', fontSize: '28px', textTransform: 'uppercase', letterSpacing: '2px', fontWeight: '900', color: '#fff' }}>
-                        {frozenMatchInfo?.matchType ?? 'qualifications'} {frozenMatchInfo?.matchNum ?? -1} - RESULTS
+                        {frozenMatchInfo?.matchType ?? 'qualifications'} {formatMatchNumber(frozenMatchInfo?.matchNum ?? -1)} - RESULTS
                     </h1>
                 </div>
 
-                <div style={{ display: 'flex', width: '100vw', flex: '1', alignItems: 'stretch', justifyContent: 'center', padding: '20px 40px', gap: '20px', boxSizing: 'border-box' }}>
-                    <div style={{ flex: '1', position: 'relative', background: '#c22', border: winner === 'red' ? '8px solid #ffde00' : '4px solid #722', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxShadow: winner === 'red' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'red' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 38vw) minmax(0, 1fr)', width: '100vw', flex: '1', alignItems: 'stretch', justifyContent: 'center', padding: '20px 40px', gap: '20px', boxSizing: 'border-box', overflow: 'hidden' }}>
+                    <div style={{ minWidth: 0, overflow: 'hidden', position: 'relative', background: '#c22', border: winner === 'red' ? '8px solid #ffde00' : '4px solid #722', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxSizing: 'border-box', boxShadow: winner === 'red' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'red' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
                         <div>
                             {(frozenMatchInfo?.matchType === 'playoffs' || frozenMatchInfo?.matchType === 'finals') && frozenMatchInfo.redAllianceNumber != null && (
                                 <div style={{ textAlign: 'center', fontSize: '28px', fontWeight: '900', color: '#fff', textShadow: '3px 3px 0px #000', marginBottom: '12px' }}>Alliance {frozenMatchInfo.redAllianceNumber}</div>
                             )}
                             <div style={{ display: 'flex', justifyContent: 'center', gap: '15px', background: '#722', padding: '15px', borderRadius: '16px', border: '4px solid #000' }}>
                                 {[0, 1, 2].map(i => (
-                                    <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                                    <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, flex: '1', overflow: 'hidden' }}>
                                         <div style={{ fontSize: '32px', fontWeight: '900', color: '#fff', textShadow: '3px 3px 0px #000' }}>{frozenMatchInfo?.red?.alliance[i] ?? -1}</div>
                                         {teamLabel(info?.redTeamNames, i) && (
-                                            <div style={{ fontSize: '11px', fontWeight: 700, color: '#ffb3b3', textTransform: 'uppercase' }}>{teamLabel(info?.redTeamNames, i)}</div>
+                                            <div style={{ maxWidth: '100%', fontSize: '11px', fontWeight: 700, color: '#ffb3b3', textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{teamLabel(info?.redTeamNames, i)}</div>
                                         )}
                                     </div>
                                 ))}
@@ -646,7 +656,7 @@ const playSound = (sound: HTMLAudioElement) => {
                         <div style={{ position: 'absolute', top: '50%', left: '50%', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', transform: 'translate(-50%, -50%)' }}>
                             <div style={{ fontSize: '14vw', fontWeight: '950', color: '#fff', lineHeight: '1', textShadow: '8px 8px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000' }}>{redTotal}</div>
                         </div>
-                        {frozenMatchInfo?.matchType === 'finals' ? (
+                        {isFinalsSeries ? (
                             <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
                                 <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>{redFinalsWins} {redFinalsWins === 1 ? 'WIN' : 'WINS'}{redFinalsWins >= 2 ? ' - WINNER' : ''}</span>
                             </div>
@@ -657,7 +667,7 @@ const playSound = (sound: HTMLAudioElement) => {
                         )}
                     </div>
 
-                    <div style={{ width: '38vw', background: '#222', border: '5px solid #444', borderRadius: '24px', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 10px 20px rgba(0,0,0,0.5)' }}>
+                    <div style={{ minWidth: 0, width: '100%', background: '#222', border: '5px solid #444', borderRadius: '24px', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxSizing: 'border-box', boxShadow: '0 10px 20px rgba(0,0,0,0.5)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 20px', background: '#000', borderBottom: '4px solid #444', fontSize: '16px', fontWeight: '900', letterSpacing: '2px' }}>
                             <span style={{ color: '#ff453a' }}>RED</span>
                             <span style={{ color: '#ffde00' }}>MATCH BREAKDOWN</span>
@@ -683,17 +693,17 @@ const playSound = (sound: HTMLAudioElement) => {
                         </div>
                     </div>
 
-                    <div style={{ flex: '1', position: 'relative', background: '#22c', border: winner === 'blue' ? '8px solid #ffde00' : '4px solid #227', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxShadow: winner === 'blue' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'blue' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
+                    <div style={{ minWidth: 0, overflow: 'hidden', position: 'relative', background: '#22c', border: winner === 'blue' ? '8px solid #ffde00' : '4px solid #227', borderRadius: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '30px', boxSizing: 'border-box', boxShadow: winner === 'blue' ? '0 0 40px rgba(255,222,0,0.4)' : '0 10px 20px rgba(0,0,0,0.5)', transform: winner === 'blue' ? 'scale(1.02)' : 'scale(1)', transition: 'transform 0.3s' }}>
                         <div>
                             {(frozenMatchInfo?.matchType === 'playoffs' || frozenMatchInfo?.matchType === 'finals') && frozenMatchInfo.blueAllianceNumber != null && (
                                 <div style={{ textAlign: 'center', fontSize: '28px', fontWeight: '900', color: '#fff', textShadow: '3px 3px 0px #000', marginBottom: '12px' }}>Alliance {frozenMatchInfo.blueAllianceNumber}</div>
                             )}
                             <div style={{ display: 'flex', justifyContent: 'center', gap: '15px', background: '#227', padding: '15px', borderRadius: '16px', border: '4px solid #000' }}>
                                 {[0, 1, 2].map(i => (
-                                    <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                                    <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, flex: '1', overflow: 'hidden' }}>
                                         <div style={{ fontSize: '32px', fontWeight: '900', color: '#fff', textShadow: '3px 3px 0px #000' }}>{frozenMatchInfo?.blue?.alliance[i] ?? -1}</div>
                                         {teamLabel(info?.blueTeamNames, i) && (
-                                            <div style={{ fontSize: '11px', fontWeight: 700, color: '#b3d4ff', textTransform: 'uppercase' }}>{teamLabel(info?.blueTeamNames, i)}</div>
+                                            <div style={{ maxWidth: '100%', fontSize: '11px', fontWeight: 700, color: '#b3d4ff', textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{teamLabel(info?.blueTeamNames, i)}</div>
                                         )}
                                     </div>
                                 ))}
@@ -707,7 +717,7 @@ const playSound = (sound: HTMLAudioElement) => {
                         <div style={{ position: 'absolute', top: '50%', left: '50%', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', transform: 'translate(-50%, -50%)' }}>
                             <div style={{ fontSize: '14vw', fontWeight: '950', color: '#fff', lineHeight: '1', textShadow: '8px 8px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000' }}>{blueTotal}</div>
                         </div>
-                        {frozenMatchInfo?.matchType === 'finals' ? (
+                        {isFinalsSeries ? (
                             <div style={{ background: '#ffde00', border: '5px solid #000', borderRadius: '16px', padding: '15px', textAlign: 'center', boxShadow: '0 6px 0px #000' }}>
                                 <span style={{ fontSize: '28px', fontWeight: '900', color: '#000', textTransform: 'uppercase' }}>{blueFinalsWins} {blueFinalsWins === 1 ? 'WIN' : 'WINS'}{blueFinalsWins >= 2 ? ' - WINNER' : ''}</span>
                             </div>
