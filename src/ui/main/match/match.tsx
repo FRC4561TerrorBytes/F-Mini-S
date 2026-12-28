@@ -1038,6 +1038,19 @@ useEffect(() => {
       const nextNum = selectedMatch + 1;
       setSelectedMatch(nextNum);
       updateQualAlliance(nextNum);
+    } else if (matchType === 'finals') {
+      const winningAllianceNumber = matchInfo.red.points === matchInfo.blue.points
+        ? null
+        : matchInfo.red.points > matchInfo.blue.points
+          ? matchInfo.redAllianceNumber
+          : matchInfo.blueAllianceNumber;
+      if (winningAllianceNumber != null) {
+        approvedFinalsWinsRef.current.set(matchInfo.matchNum, winningAllianceNumber);
+        setFinalsAllianceWins(previous => ({
+          ...previous,
+          [winningAllianceNumber]: (previous[winningAllianceNumber] ?? 0) + 1
+        }));
+      }
     }
 
   };
